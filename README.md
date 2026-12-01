@@ -14,7 +14,7 @@ App web estática para revisar videos con comentarios por tiempo. Tiene **3 dise
 | `opcion-2-editorial.html` | **Galeradas**: editorial claro con notas al margen numeradas | Clientes y aprobaciones |
 | `opcion-3-inmersivo.html` | **Pulso**: inmersivo con paneles de vidrio y gestos | Revisión rápida, móvil o tablet |
 
-`index.html` es una portada para elegir el diseño.
+`index.html` lleva directo al último diseño usado (o al 1 la primera vez).
 
 ## Funciones
 
@@ -58,7 +58,7 @@ Los envía Firebase Cloud Messaging (proyecto "Revision videos") desde el script
 
 ## Elegir diseño
 
-La primera vez, la portada muestra los 3 diseños. Después puedes cambiarlo cuando quieras: toca **"Diseño"** o los botones **1 2 3**, o entra en *Ayuda → Cambiar diseño*. La app abre siempre en el último diseño que elegiste.
+La app abre directo en el **diseño 1 (Sala de Corte)**. La primera vez aparece un mensaje que explica que hay 3 diseños; hay que tocar **Cerrar** para seguir. El diseño se cambia con los botones **1 2 3** o en *Menú → Cambiar diseño*, y la app abre siempre en el último que elegiste.
 
 ## Programas y semanas
 

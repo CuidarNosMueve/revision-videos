@@ -258,6 +258,8 @@
 .rv-picker .rv-tour-card,.rv-admin .rv-tour-card,.rv-who .rv-tour-card{transition:none;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100dvh - 24px);overflow:auto}
 .rv-admin-card{width:min(420px,calc(100vw - 24px))}
 .rv-who .rv-tour-card{width:min(380px,calc(100vw - 24px));text-align:center}
+.rv-welcome .rv-tour-card{width:min(420px,calc(100vw - 24px));text-align:left}
+.rv-welcome .rv-tour-designs a{pointer-events:auto}
 .rv-who h3{font-size:24px}
 .rv-big.rv-big-alt{background:transparent;color:inherit;border:2px solid var(--tour-line,#0002);box-shadow:none;margin-top:10px}
 .rv-admin-card h3{font-size:21px}
@@ -501,6 +503,26 @@
       if (who === 'leandro') return 'Leandro';
       return ls.get('rv.author', '') || 'Revisor';
     }
+    /* Bienvenida (solo la primera vez): avisa que hay 3 diseños */
+    function welcome() {
+      return new Promise((done) => {
+        if (ls.get('rv.welcome', false)) return done();
+        const d = DESIGNS.find((x) => x.n === opts.design) || DESIGNS[0];
+        const ov = document.createElement('div');
+        ov.className = 'rv-tour rv-who rv-welcome';
+        ov.innerHTML = `<div class="rv-tour-hole" style="left:50%;top:50%;width:0;height:0;outline-width:0"></div>
+          <div class="rv-tour-card" role="dialog" aria-modal="true" aria-label="Bienvenida">
+            <h3>Bienvenido a Revisión de videos</h3>
+            <p>Estás viendo el diseño <b>${d.n} · ${d.name}</b>. La app tiene <b>3 diseños</b> y puedes cambiarlo cuando quieras con los botones <b>1 · 2 · 3</b> de arriba o en <b>Menú → Cambiar diseño</b>. Tus comentarios y avisos se mantienen en los tres.</p>
+            ${designList()}
+            <button type="button" class="rv-big" data-close>Cerrar</button></div>`;
+        document.body.appendChild(ov);
+        const close = () => { ls.set('rv.welcome', true); ls.set('rv.tour.intro', true); ov.remove(); done(); };
+        ov.querySelector('[data-close]').addEventListener('click', close);
+        ov.addEventListener('click', (e) => { const a = e.target.closest('a[data-design]'); if (a) { ls.set('rv.welcome', true); ls.set('rv.tour.intro', true); } });
+      });
+    }
+
     /* Solo Leandro ve el "Control de la app" */
     const isLeandro = () => ls.get('rv.who', '') === 'leandro';
     function applyRole() {
@@ -795,7 +817,8 @@
       renderBell(); detectNews(false);
       if (notifyOn()) registerPush(false);
       els('author').forEach((n) => { n.style.display = 'none'; });
-      askWho().then(() => { applyRole(); setTimeout(() => runTour(false), 400); });
+      applyRole();
+      welcome().then(askWho).then(() => { applyRole(); setTimeout(() => runTour(false), 400); });
     })();
 
     /* ----- refresco: videos nuevos en Drive y comentarios de otros revisores ----- */

@@ -3,133 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f2ee">
+<meta name="theme-color" content="#0c0d0f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Revisión">
+<title>Revisión de videos</title>
 <script>
-  // Si ya eligió un diseño, la app abre directo ahí (index.html?elegir muestra esta portada)
-  try { var d = localStorage.getItem('rv.design'); var f = {'"1"':'opcion-1-estudio.html','"2"':'opcion-2-editorial.html','"3"':'opcion-3-inmersivo.html'}[d];
-    if (f && location.search.indexOf('elegir') < 0) location.replace(f + location.hash); } catch (e) {}
+  // Entra directo: al último diseño elegido o, la primera vez, al diseño 1 (Sala de Corte)
+  (function () {
+    var files = { '1': 'opcion-1-estudio.html', '2': 'opcion-2-editorial.html', '3': 'opcion-3-inmersivo.html' };
+    var d = '1';
+    try { d = String(JSON.parse(localStorage.getItem('rv.design') || '"1"')); } catch (e) {}
+    location.replace((files[d] || files['1']) + location.hash);
+  })();
 </script>
-<title>Revisión de videos · Elige un diseño</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Unbounded:wght@700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0}
-body{min-height:100vh;background:#f4f2ee;color:#17161a;font:15px/1.5 'Instrument Sans',system-ui,sans-serif;padding:calc(40px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
-.wrap{max-width:1240px;margin:0 auto}
-.eyebrow{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#77747c}
-h1{font:700 clamp(34px,5vw,60px)/1 'Instrument Sans';letter-spacing:-.035em;margin:12px 0 14px;max-width:820px}
-.lead{font-size:18px;color:#55535a;max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;margin-top:44px}
-a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:22px;overflow:hidden;background:#fff;border:1px solid #e4e1db;transition:.25s cubic-bezier(.2,.8,.2,1)}
-a.card:hover{transform:translateY(-6px);box-shadow:0 30px 60px -20px #0003}
-.pv{height:230px;position:relative;overflow:hidden}
-.info{padding:20px 22px 24px}
-.info .n{font:500 11px 'JetBrains Mono',monospace;color:#77747c;letter-spacing:.12em}
-.info h2{font-size:22px;letter-spacing:-.02em;margin:6px 0 6px}
-.info p{color:#5c5a61;font-size:14.5px}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.tags span{font:500 11.5px 'Instrument Sans';padding:4px 10px;border-radius:99px;background:#f1efea;color:#4a484f}
-.go{margin-top:18px;font-weight:700;display:flex;align-items:center;gap:8px}
-/* mini previews */
-.p1{background:#0c0d0f;display:grid;grid-template-columns:62px 1fr 78px;gap:6px;padding:12px}
-.p1 .col{display:flex;flex-direction:column;gap:6px}
-.p1 .t{height:30px;border-radius:5px;background:linear-gradient(135deg,#3a3f2a,#1c1e14)}
-.p1 .t.a{outline:2px solid #d4ff3a}
-.p1 .v{border-radius:8px;background:linear-gradient(135deg,#25321a,#0e1209);position:relative}
-.p1 .bar{position:absolute;left:8px;right:8px;bottom:12px;height:4px;border-radius:4px;background:#25282f}
-.p1 .bar i{position:absolute;inset:0 55% 0 0;background:#d4ff3a;border-radius:4px}
-.p1 .cta{position:absolute;right:8px;bottom:24px;background:#d4ff3a;width:56px;height:14px;border-radius:5px}
-.p1 .c{height:24px;border-radius:6px;background:#191b20}
-.p1 .c b{display:block;width:22px;height:8px;margin:8px 6px;border-radius:3px;background:#d4ff3a}
-.p2{background:#f2ece1;padding:16px;font-family:'Fraunces',serif}
-.p2 .num{font-weight:800;font-size:56px;line-height:.8;color:#e2452b;letter-spacing:-.05em}
-.p2 .ttl{position:absolute;left:96px;top:22px;font-weight:600;font-size:22px;color:#1a1915}
-.p2 .fr{position:absolute;left:16px;top:84px;width:58%;height:112px;background:#1a1915;padding:5px;box-shadow:6px 6px 0 #e9e1d2,6px 6px 0 1px #1a1915}
-.p2 .fr i{display:block;height:100%;background:linear-gradient(135deg,#7a6a52,#2e2a22)}
-.p2 .notes{position:absolute;right:16px;top:84px;width:30%;display:flex;flex-direction:column;gap:9px;border-left:1px solid #1a1915;padding-left:10px}
-.p2 .notes span{font-weight:800;color:#2a3a6b;font-size:16px;line-height:1;display:flex;gap:6px}
-.p2 .notes span::after{content:"";flex:1;height:6px;margin-top:5px;background:#1a191522}
-.p2 .stamp{position:absolute;right:16px;top:20px;border:2px solid #2f7d4f;color:#2f7d4f;font:700 9px 'JetBrains Mono';padding:3px 6px;transform:rotate(-3deg)}
-.p3{background:radial-gradient(ellipse at 20% 0%,#7c5cff,transparent 60%),radial-gradient(ellipse at 100% 100%,#ff4d8d,transparent 55%),#120f1f}
-.p3 .v{position:absolute;left:54px;right:96px;top:30px;bottom:58px;border-radius:12px;background:linear-gradient(135deg,#3b2a6b,#1b1433);box-shadow:0 20px 40px #0008}
-.p3 .rail{position:absolute;left:12px;top:12px;bottom:12px;width:32px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22;display:flex;flex-direction:column;gap:6px;align-items:center;padding-top:10px}
-.p3 .rail i{width:20px;height:26px;border-radius:6px;background:#ffffff33}.p3 .rail i:first-child{background:#fff}
-.p3 .dock{position:absolute;left:54px;right:96px;bottom:12px;height:36px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22}
-.p3 .dock i{position:absolute;right:6px;top:6px;width:60px;height:22px;border-radius:8px;background:linear-gradient(110deg,#7c5cff,#ff4d8d)}
-.p3 .dw{position:absolute;right:12px;top:12px;bottom:12px;width:74px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22}
-.p3 .dw i{display:block;height:20px;margin:8px 6px 0;border-radius:6px;background:#ffffff14}.p3 .dw i:first-child{border:1px solid #2de2e6}
-.foot{margin-top:46px;padding-top:22px;border-top:1px solid #e4e1db;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;color:#5c5a61;font-size:14px}
-.foot b{display:block;color:#17161a;margin-bottom:4px}
-.install{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.install div{background:#17161a;color:#d8d6d0;border-radius:16px;padding:16px 18px;font-size:14px}
-.install b{display:block;color:#d4ff3a;margin-bottom:4px}.install em{font-style:normal;color:#fff;font-weight:600}
-</style>
+<style>body{margin:0;background:#0c0d0f}</style>
 </head>
-<body>
-<div class="wrap">
-  <span class="eyebrow">Revisión de video · 3 propuestas</span>
-  <h1>La misma herramienta, tres personalidades.</h1>
-  <p class="lead">Funciona en iPhone, Android y computador. Todas comparten las funciones: comentarios amarrados al segundo exacto, borrar con deshacer, scroll lateral sobre el video para recorrerlo y navegación entre videos con teclado, botones y miniaturas.</p>
-
-  <div class="grid">
-    <a class="card" href="opcion-1-estudio.html">
-      <div class="pv p1">
-        <div class="col"><div class="t a"></div><div class="t"></div><div class="t"></div><div class="t"></div></div>
-        <div class="v"><div class="cta"></div><div class="bar"><i></i></div></div>
-        <div class="col"><div class="c"><b></b></div><div class="c"><b></b></div><div class="c"><b></b></div></div>
-      </div>
-      <div class="info">
-        <span class="n">OPCIÓN 01</span>
-        <h2>Sala de Corte</h2>
-        <p>Editor oscuro de tres columnas, estilo suite de postproducción. Ideal para revisar en escritorio con mucha información a la vista.</p>
-        <div class="tags"><span>Oscuro</span><span>Cola de revisión lateral</span><span>Escritorio</span></div>
-        <div class="go">Abrir →</div>
-      </div>
-    </a>
-    <a class="card" href="opcion-2-editorial.html">
-      <div class="pv p2">
-        <div class="num">Nº3</div><div class="ttl">Tráiler final</div><div class="stamp">APROBADO</div>
-        <div class="fr"><i></i></div>
-        <div class="notes"><span>1</span><span>2</span><span>3</span></div>
-      </div>
-      <div class="info">
-        <span class="n">OPCIÓN 02</span>
-        <h2>Galeradas</h2>
-        <p>Editorial y cálido: los comentarios son notas al margen numeradas, la línea de tiempo es una regla y los videos son una hoja de contactos.</p>
-        <div class="tags"><span>Claro</span><span>Notas numeradas</span><span>Para clientes</span></div>
-        <div class="go">Abrir →</div>
-      </div>
-    </a>
-    <a class="card" href="opcion-3-inmersivo.html">
-      <div class="pv p3"><div class="rail"><i></i><i></i><i></i><i></i></div><div class="v"></div><div class="dock"><i></i></div><div class="dw"><i></i><i></i><i></i></div></div>
-      <div class="info">
-        <span class="n">OPCIÓN 03</span>
-        <h2>Pulso</h2>
-        <p>Inmersivo y por gestos: scroll lateral recorre el video, scroll vertical cambia de video. Paneles de vidrio y color que se adapta a cada pieza.</p>
-        <div class="tags"><span>Vidrio + degradados</span><span>Gestos ↕ ⟷</span><span>Móvil</span></div>
-        <div class="go">Abrir →</div>
-      </div>
-    </a>
-  </div>
-
-  <div class="foot">
-    <div><b>⟷ Scroll lateral</b>Sobre el video: trackpad, Shift + rueda, arrastrar o deslizar con el dedo.</div>
-    <div><b>C · Comentar</b>Pausa y fija el tiempo. Enter guarda, Esc cancela.</div>
-    <div><b>↑ ↓ · Cambiar de video</b>También con las flechas, la lista o las miniaturas.</div>
-    <div><b>Google Sheets</b>Videos y comentarios se leen y guardan en el sheet “App ajustes”.</div>
-  </div>
-  <div class="install">
-    <div><b> iPhone</b>Abre esta página en Safari → botón Compartir → <em>Agregar a pantalla de inicio</em>.</div>
-    <div><b>Android</b>Abre en Chrome → menú ⋮ → <em>Instalar app</em> (o <em>Agregar a pantalla principal</em>).</div>
-  </div>
-</div>
-</body>
+<body><noscript><a href="opcion-1-estudio.html" style="color:#d4ff3a;font:16px sans-serif">Abrir la app</a></noscript></body>
 </html>
