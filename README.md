@@ -50,6 +50,12 @@ La app instalada en la pantalla de inicio recibe notificaciones del sistema **au
 
 Los envía Firebase Cloud Messaging (proyecto "Revision videos") desde el script del sheet. Los dispositivos registrados quedan en la pestaña **Dispositivos**.
 
+## Control de la app (solo Leandro)
+
+- La primera vez, la app pregunta **"¿Eres Leandro?"**. Cuando Leandro responde que sí, en ningún dispositivo se vuelve a preguntar y los demás entran sin identificarse. Para volver a preguntar, borra Config → `leandro_registrado`.
+- En el dispositivo de Leandro, el **Menú** tiene la entrada **🔒 Control de la app**, con contraseña **4732**. Ahí la app revisa la carpeta, dice **cuántos videos nuevos hay montados** y cuáles son, y muestra un **botón grande para enviar el aviso**. El mensaje se puede personalizar.
+- La contraseña también se comprueba en el script, así que nadie puede enviar avisos sin ella.
+
 ## Elegir diseño
 
 La primera vez, la portada muestra los 3 diseños. Después puedes cambiarlo cuando quieras: toca **"Diseño"** o los botones **1 2 3**, o entra en *Ayuda → Cambiar diseño*. La app abre siempre en el último diseño que elegiste.

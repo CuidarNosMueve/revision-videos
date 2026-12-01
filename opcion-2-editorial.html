@@ -216,7 +216,9 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (max-width:860px){textarea,input{font-size:16px !important}}
 
 @media (max-width:1000px){
-  .mast{padding-top:calc(12px + env(safe-area-inset-top));gap:12px}
+  .mast{padding-top:calc(12px + env(safe-area-inset-top));gap:10px;flex-wrap:wrap}
+  .mast .grow{display:none}.logo{flex-basis:100%}
+  .bell .lbl{font-size:11px}
   .wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
   .sheet{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
   .sheet-head{flex-wrap:wrap;gap:12px}.sheet-head .nav{width:100%}.pn{flex:1;max-width:none}.pn span{font-size:14px}
@@ -244,7 +246,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <span class="sync" data-rv="sync">Conectando…</span>
     <button class="linkbtn bell" data-rv="notify" aria-label="Notificaciones"><span class="lbl">Activar avisos</span></button>
     <div class="switcher" data-rv="switcher"></div>
-    <button class="linkbtn" data-rv="help-btn" aria-label="Ayuda">Ayuda</button>
+    <button class="linkbtn" data-rv="help-btn" aria-label="Menú">Menú</button>
   </header>
 
   <section class="headline">
@@ -331,7 +333,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <div class="drop">Suelta aquí tus videos</div>
 <div class="help" data-rv="help" aria-hidden="true">
   <div class="help-card" role="dialog" aria-label="Atajos de teclado">
-    <h2>Atajos</h2>
+    <h2>Menú</h2>
     <dl>
       <dt>ESPACIO · K</dt><dd>Reproducir / pausar</dd>
       <dt>← →</dt><dd>±1 segundo (Shift: ±5)</dd>
@@ -341,7 +343,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <dt>SCROLL ⟷</dt><dd>Recorrer el video</dd>
       <dt>R · JALAR ↓</dt><dd>Actualizar videos de Drive</dd>
     </dl>
-    <p style="margin-top:20px;display:flex;gap:18px;flex-wrap:wrap"><button class="linkbtn" data-rv="design-picker">Cambiar diseño</button><button class="linkbtn" data-rv="tour">Ver recorrido</button><button class="linkbtn" data-rv="help-close">Cerrar</button></p>
+    <p style="margin-top:20px;display:flex;gap:18px;flex-wrap:wrap"><button class="linkbtn" data-rv="admin">🔒 Control de la app</button><button class="linkbtn" data-rv="design-picker">Cambiar diseño</button><button class="linkbtn" data-rv="tour">Ver recorrido</button><button class="linkbtn" data-rv="help-close">Cerrar</button></p>
   </div>
 </div>
 </div>

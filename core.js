@@ -147,6 +147,7 @@
           if (!j.ok) throw new Error(j.error || 'Error del sheet');
           sheetVideos = (j.videos || []).filter((v) => v.id || v.url);
           comments = j.comments || [];
+          this.leandro = !!j.leandro;
         } catch (err) {
           console.warn('[revisión] No se pudo leer el sheet, uso modo local:', err);
           this.mode = 'local';
@@ -254,7 +255,35 @@
 .rv-tour-dots i.on{width:18px;opacity:.9;background:var(--tour-acc,#111)}
 .rv-tour-nav button{font:600 13.5px/1 var(--tour-font,system-ui);background:none;border:0;color:inherit;cursor:pointer;padding:10px 12px;border-radius:11px;opacity:.75}
 .rv-tour-nav .rv-tour-next{opacity:1;background:var(--tour-acc,#111);color:var(--tour-acc-ink,#fff);padding:10px 16px}
-.rv-picker .rv-tour-card{transition:none}
+.rv-picker .rv-tour-card,.rv-admin .rv-tour-card,.rv-who .rv-tour-card{transition:none;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100dvh - 24px);overflow:auto}
+.rv-admin-card{width:min(420px,calc(100vw - 24px))}
+.rv-who .rv-tour-card{width:min(380px,calc(100vw - 24px));text-align:center}
+.rv-who h3{font-size:24px}
+.rv-big.rv-big-alt{background:transparent;color:inherit;border:2px solid var(--tour-line,#0002);box-shadow:none;margin-top:10px}
+.rv-admin-card h3{font-size:21px}
+.rv-pin{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.rv-pin input{font:700 28px/1 var(--tour-mono,ui-monospace,monospace);letter-spacing:.5em;text-align:center;padding:14px;border-radius:14px;border:2px solid var(--tour-line,#0002);background:transparent;color:inherit;outline:none}
+.rv-pin input:focus{border-color:var(--tour-acc,#111)}
+.rv-pin.shake{animation:rvshake .4s}
+@keyframes rvshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.rv-big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:14px;border:0;border-radius:var(--tour-radius,18px);background:var(--tour-acc,#111);color:var(--tour-acc-ink,#fff);font:800 18px/1.2 var(--tour-display,var(--tour-font,system-ui));cursor:pointer;box-shadow:0 12px 30px -10px var(--tour-acc,#000);transition:transform .15s}
+.rv-big:hover:not(:disabled){transform:translateY(-2px)}
+.rv-big:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.rv-admin-count{display:flex;align-items:center;gap:16px;margin:14px 0 6px;padding:16px;border-radius:16px;background:var(--tour-soft,#0000000d)}
+.rv-admin-count b{font:800 56px/1 var(--tour-display,var(--tour-font,system-ui));color:var(--tour-acc,#111);min-width:64px;text-align:center}
+.rv-admin-count span{font-weight:700;font-size:16px;line-height:1.3}
+.rv-admin-count small{font-weight:500;font-size:12.5px;opacity:.7}
+.rv-admin-count.is-loading b{animation:rvpulse 1s infinite}
+@keyframes rvpulse{50%{opacity:.3}}
+.rv-admin-list{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:180px;overflow:auto}
+.rv-admin-list div{display:flex;flex-direction:column;gap:2px}
+.rv-admin-list em{font:700 11px var(--tour-mono,ui-monospace,monospace);font-style:normal;opacity:.6}
+.rv-admin-list span{font-size:14px}
+.rv-admin-msg{margin-top:8px;font-size:13.5px}
+.rv-admin-msg summary{cursor:pointer;opacity:.8}
+.rv-admin-msg input,.rv-admin-msg textarea{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--tour-line,#0002);background:transparent;color:inherit;font:500 16px var(--tour-font,system-ui);resize:vertical}
+.rv-admin-foot{margin-top:10px !important;font-size:12.5px !important;opacity:.7 !important}
+.rv-admin-done{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:800;background:var(--tour-acc,#111);color:var(--tour-acc-ink,#fff);margin:6px 0 12px}
 .rv-picker .rv-tour-designs a{padding:12px}
 .rv-sw-lbl{cursor:pointer}
 [data-rv="notify"].is-on{position:relative}
@@ -468,8 +497,35 @@
       requestAnimationFrame(() => { const n = $(`[data-cid="${id}"]`, root); if (n) { n.classList.add('is-new'); scrollWithin(el('comments'), n, true); setTimeout(() => n.classList.remove('is-new'), 1600); } });
     }
     function getAuthor() {
-      let a = ls.get('rv.author', '');
-      return a || 'Revisor';
+      const who = ls.get('rv.who', '');
+      if (who === 'leandro') return 'Leandro';
+      return ls.get('rv.author', '') || 'Revisor';
+    }
+    /* Solo Leandro ve el "Control de la app" */
+    const isLeandro = () => ls.get('rv.who', '') === 'leandro';
+    function applyRole() {
+      root.classList.toggle('is-leandro', isLeandro());
+      $$('[data-rv="admin"]', root).forEach((n) => { n.hidden = !isLeandro(); n.style.display = isLeandro() ? '' : 'none'; });
+    }
+    /* Pregunta UNA sola vez "¿Eres Leandro?". Cuando Leandro ya entró (en cualquier dispositivo), nadie más es preguntado. */
+    function askWho() {
+      return new Promise((done) => {
+        if (ls.get('rv.who', '') || Store.leandro) return done();
+        const ov = document.createElement('div');
+        ov.className = 'rv-tour rv-who';
+        ov.innerHTML = `<div class="rv-tour-hole" style="left:50%;top:50%;width:0;height:0;outline-width:0"></div>
+          <div class="rv-tour-card" role="dialog" aria-modal="true" aria-label="Identificación">
+            <h3>¿Eres Leandro?</h3><p>Solo lo preguntamos esta vez.</p>
+            <button type="button" class="rv-big" data-who="leandro">Sí, soy Leandro</button>
+            <button type="button" class="rv-big rv-big-alt" data-who="otro">No</button></div>`;
+        document.body.appendChild(ov);
+        ov.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-who]'); if (!b) return;
+          ls.set('rv.who', b.dataset.who);
+          if (b.dataset.who === 'leandro') { Store.leandro = true; Store.post({ action: 'soyLeandro', dispositivo: navigator.userAgent.slice(0, 140) }).catch(() => {}); toast('Hola, Leandro 👋'); }
+          ov.remove(); done();
+        });
+      });
     }
 
     function toast(msg, action) {
@@ -605,6 +661,7 @@
         case 'notify': return toggleNotify();
         case 'finalize': return toggleFinal();
         case 'design-picker': toggleHelp(false); return openPicker();
+        case 'admin': return;
         case 'tour': toggleHelp(false); return runTour(true);
       }
     });
@@ -737,7 +794,8 @@
       setTimeout(() => syncSheet(true), 2500);
       renderBell(); detectNews(false);
       if (notifyOn()) registerPush(false);
-      setTimeout(() => runTour(false), 700);
+      els('author').forEach((n) => { n.style.display = 'none'; });
+      askWho().then(() => { applyRole(); setTimeout(() => runTour(false), 400); });
     })();
 
     /* ----- refresco: videos nuevos en Drive y comentarios de otros revisores ----- */
@@ -1091,7 +1149,79 @@
     }
     root.addEventListener('click', (e) => { if (e.target.closest('.rv-sw-lbl')) openPicker(); });
 
-    api.runTour = runTour; api.refresh = refresh; api.openPicker = openPicker;
+    /* =================== Control de la app (contraseña) =================== */
+    async function apiCall(payload) {
+      if (!CFG.sheetApi) throw new Error('La app no está conectada al sheet');
+      const r = await fetch(CFG.sheetApi, { method: 'POST', body: JSON.stringify(payload) });
+      return r.json();
+    }
+    function openAdmin() {
+      toggleHelp(false);
+      if (!isLeandro()) return;
+      if (document.querySelector('.rv-admin')) return;
+      const ov = document.createElement('div');
+      ov.className = 'rv-tour rv-admin';
+      ov.innerHTML = `<div class="rv-tour-hole" style="left:50%;top:50%;width:0;height:0;outline-width:0"></div>
+        <div class="rv-tour-card rv-admin-card" role="dialog" aria-modal="true" aria-label="Control de la app">
+          <div class="rv-tour-top"><span class="rv-tour-step">🔒 Control de la app</span><button type="button" data-t="close">Cerrar</button></div>
+          <div class="rv-admin-body"></div></div>`;
+      document.body.appendChild(ov);
+      const body = ov.querySelector('.rv-admin-body');
+      const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+      const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else e.stopPropagation(); };
+      document.addEventListener('keydown', onKey, true);
+      ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-t=close]')) close(); });
+      let pin = sessionStorage.getItem('rv.pin') || '';
+      const askPin = (msg) => {
+        body.innerHTML = `<h3>Acceso restringido</h3><p>${msg || 'Escribe la contraseña para entrar al control de la app.'}</p>
+          <form class="rv-pin"><input type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Contraseña" placeholder="••••">
+          <button type="submit" class="rv-big">Entrar</button></form>`;
+        const f = body.querySelector('form'), inp = f.querySelector('input');
+        setTimeout(() => inp.focus(), 50);
+        f.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (inp.value !== '4732') { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.value = ''; body.querySelector('p').textContent = 'Contraseña incorrecta. Intenta de nuevo.'; return; }
+          pin = inp.value; try { sessionStorage.setItem('rv.pin', pin); } catch (_) {}
+          panel();
+        });
+      };
+      const panel = async () => {
+        body.innerHTML = `<h3>Aviso de videos montados</h3><div class="rv-admin-count is-loading"><b>…</b><span>Revisando la carpeta de Drive…</span></div>`;
+        let st;
+        try { st = await apiCall({ action: 'pendientes', pin }); }
+        catch (e) { body.innerHTML = `<h3>Sin conexión</h3><p>No se pudo revisar la carpeta. Revisa tu conexión e intenta de nuevo.</p><button type="button" class="rv-big" data-retry>Reintentar</button>`; body.querySelector('[data-retry]').onclick = panel; return; }
+        if (!st.ok && st.error === 'PIN') { try { sessionStorage.removeItem('rv.pin'); } catch (_) {} return askPin('La contraseña no es válida.'); }
+        const n = st.nuevos.length;
+        const byG = {}; st.nuevos.forEach((v) => (byG[v.grupo || 'Otros'] = byG[v.grupo || 'Otros'] || []).push(v));
+        body.innerHTML = `<h3>Aviso de videos montados</h3>
+          <div class="rv-admin-count ${n ? 'has' : ''}"><b>${n}</b><span>${n === 1 ? 'video nuevo montado' : 'videos nuevos montados'}<br><small>sin avisar · ${st.total} en la carpeta</small></span></div>
+          ${n ? `<div class="rv-admin-list">${Object.keys(byG).map((g) => `<div><em>${esc(g)}</em>${byG[g].map((v) => `<span>${esc(v.nombre)}</span>`).join('')}</div>`).join('')}</div>`
+              : `<p>No hay videos nuevos desde el último aviso. Puedes enviar un mensaje propio si quieres.</p>`}
+          <details class="rv-admin-msg" ${n ? '' : 'open'}><summary>Personalizar el mensaje (opcional)</summary>
+            <input type="text" data-f="titulo" maxlength="60" placeholder="${n === 1 ? 'Nuevo video para revisar' : (n || 'N') + ' videos nuevos para revisar'}">
+            <textarea data-f="texto" rows="2" maxlength="160" placeholder="${n ? 'Se arma solo con los videos nuevos' : 'Escribe el mensaje'}"></textarea></details>
+          <button type="button" class="rv-big rv-send" ${n ? '' : 'disabled'}>📣 Enviar aviso${n ? ` de ${n} video${n === 1 ? '' : 's'}` : ''}</button>
+          <p class="rv-admin-foot">Llega como notificación a <b>${st.dispositivos}</b> dispositivo${st.dispositivos === 1 ? '' : 's'} con avisos activos${st.dispositivos ? '' : ' (nadie ha activado la campana todavía)'}.</p>`;
+        const btn = body.querySelector('.rv-send'), tx = body.querySelector('[data-f=texto]'), ti = body.querySelector('[data-f=titulo]');
+        tx.addEventListener('input', () => { if (!n) btn.disabled = !tx.value.trim(); });
+        btn.addEventListener('click', async () => {
+          btn.disabled = true; btn.textContent = 'Enviando…';
+          try {
+            const r = await apiCall({ action: 'avisarNuevos', pin, titulo: ti.value.trim(), texto: tx.value.trim() });
+            if (!r.ok) throw new Error(r.error || 'error');
+            body.innerHTML = r.enviado
+              ? `<div class="rv-admin-done">✓</div><h3>Aviso enviado</h3><p><b>${esc(r.titulo)}</b><br>${esc(r.texto)}</p><p class="rv-admin-foot">Entregado a ${r.dispositivos} dispositivo${r.dispositivos === 1 ? '' : 's'}${r.fallidos ? ` · ${r.fallidos} sin entregar` : ''}.</p><button type="button" class="rv-big" data-t="close">Listo</button>`
+              : `<h3>No se envió</h3><p>${esc(r.motivo || '')}</p><button type="button" class="rv-big" data-again>Volver</button>`;
+            const again = body.querySelector('[data-again]'); if (again) again.onclick = panel;
+            refresh(false);
+          } catch (e) { btn.disabled = false; btn.textContent = 'Reintentar envío'; toast('No se pudo enviar el aviso'); }
+        });
+      };
+      pin === '4732' ? panel() : askPin();
+    }
+    root.addEventListener('click', (e) => { if (e.target.closest('[data-rv="admin"]')) openAdmin(); });
+
+    api.runTour = runTour; api.refresh = refresh; api.openPicker = openPicker; api.openAdmin = openAdmin;
 
     window.rv = api;
     return api;

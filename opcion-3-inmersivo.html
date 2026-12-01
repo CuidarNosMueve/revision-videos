@@ -176,7 +176,7 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .rv-toast-btn{background:var(--grad);color:#fff;padding:7px 12px;border-radius:10px;font-weight:800}
 .help{position:fixed;inset:0;background:#07060cc0;display:grid;place-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:60;backdrop-filter:blur(6px)}
 .help.is-on{opacity:1;pointer-events:auto}
-.help-card{border-radius:26px;padding:28px;width:min(560px,92vw)}
+.help-card{border-radius:26px;padding:28px;width:min(560px,92vw);max-height:calc(100dvh - 24px);overflow:auto}
 .help-card h2{font:700 22px var(--display);margin-bottom:18px}
 .help-card .g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .help-card .k{padding:12px 14px;border-radius:16px;background:#ffffff0a}
@@ -211,7 +211,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (max-width:900px){
   .rail .refresh{display:none}
   .switcher{order:5}.rv-sw{width:28px}
-  .head .iconbtn[data-rv=help-btn]{display:none}
+  .head .iconbtn[data-rv=help-btn]{order:6;width:38px}
   .stage video,.drawer-off .stage video{left:0;right:0;width:100%;top:calc(124px + var(--st));height:calc(100% - 322px - var(--st) - var(--sb));border-radius:0}
   .head,.drawer-off .head{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:calc(10px + var(--st));flex-wrap:wrap;gap:8px}
   .ttl{order:1;flex:1 1 0;min-width:0}.counter{order:0}
@@ -253,7 +253,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <button data-rv-status="aprobado">Aprobado</button>
     </div>
     <div class="switcher glass" data-rv="switcher"></div>
-    <button class="iconbtn glass" data-rv="help-btn" aria-label="Ayuda, gestos y atajos">?</button>
+    <button class="iconbtn glass" data-rv="help-btn" aria-label="Menú">☰</button>
     <button class="iconbtn glass" id="toggleDrawer" aria-label="Mostrar u ocultar comentarios" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="badge" data-rv="ccount">0</span></button>
   </header>
 
@@ -303,7 +303,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <div class="drop">Suelta tus videos ✦</div>
   <div class="help" data-rv="help" aria-hidden="true">
     <div class="help-card glass" role="dialog" aria-label="Gestos y atajos">
-      <h2>Gestos y atajos</h2>
+      <h2>Menú</h2>
       <div class="g">
         <div class="k"><b>⟷ Scroll / arrastre</b><span>Recorre el video</span></div>
         <div class="k"><b>↕ Scroll / swipe</b><span>Cambia de video</span></div>
@@ -315,7 +315,8 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
         <div class="k"><b>1 · 2 · 3</b><span>Cambiar de diseño (arriba)</span></div>
         <div class="k"><b>✓ Finalizados</b><span>Avisa que terminaste de comentar</span></div>
       </div>
-      <p style="margin-top:18px;display:flex;gap:8px;justify-content:flex-end"><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="design-picker">Cambiar diseño</button><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="notify">Avisos</button><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="tour">Recorrido</button><button class="iconbtn" style="width:auto;padding:0 16px;background:#fff;color:#120f1f;font-weight:800" data-rv="help-close">Listo</button></p>
+      <button class="rv-big" data-rv="admin" style="margin-top:16px">🔒 Control de la app</button>
+      <p style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="design-picker">Cambiar diseño</button><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="notify">Avisos</button><button class="iconbtn" style="width:auto;padding:0 16px;background:var(--glass-2);font-weight:700" data-rv="tour">Recorrido</button><button class="iconbtn" style="width:auto;padding:0 16px;background:#fff;color:#120f1f;font-weight:800" data-rv="help-close">Listo</button></p>
     </div>
   </div>
 </div>
