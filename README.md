@@ -43,7 +43,7 @@ La app instalada en la pantalla de inicio recibe notificaciones del sistema **au
 
 1. Abre la app instalada y toca la **campana** (Activar avisos). Acepta el permiso.
 2. Llegan avisos cuando:
-   - **entran videos nuevos** a la carpeta (el script revisa cada 10 min);
+   - **hay videos nuevos**: este aviso es **manual**. Se envía cuando lo pides, ejecutando `enviarAvisoVideos` en el editor del script. El aviso agrupa todos los videos que aún no se han anunciado. Si quieres un texto propio, escríbelo antes en Config → `aviso_titulo` / `aviso_texto`;
    - un video llega a la **mitad de su revisión**: ya se vio la mitad y tiene al menos un comentario. Es **un solo aviso** por video;
    - alguien toca **"Comentarios finalizados"**: un aviso con todos los comentarios. Se puede deshacer en los 6 s siguientes.
 3. Opcional: escribe correos en Config → `correos_avisos` para recibir los mismos avisos por email.

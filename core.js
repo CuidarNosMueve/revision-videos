@@ -998,12 +998,8 @@
       const vids = state.all.filter((v) => !v.local);
       if (known) {
         const nuevos = vids.filter((v) => !known.includes(v.id));
-        if (nuevos.length && !silent) {
-          const g = [...new Set(nuevos.map((v) => v.grupo).filter(Boolean))].join(', ');
-          const t = nuevos.length === 1 ? `Nuevo video para revisar` : `${nuevos.length} videos nuevos para revisar`;
-          const b = nuevos.length === 1 ? `${nuevos[0].grupo ? nuevos[0].grupo + ' · ' : ''}${nuevos[0].nombre}` : (g ? `En ${g}` : nuevos.map((v) => v.nombre).slice(0, 3).join(', '));
-          sysNotify(t, b, 'rv-new', nuevos[0].id); toast(`${t}: ${b}`);
-        }
+        // Videos nuevos: sin notificación automática (el aviso se envía a mano desde el script). Solo un mensaje en pantalla.
+        if (nuevos.length && !silent) toast(nuevos.length === 1 ? `Nuevo video: ${nuevos[0].nombre}` : `${nuevos.length} videos nuevos en la lista`);
       }
       ls.set('rv.known', vids.map((v) => v.id));
       // hitos de comentarios marcados por otros revisores (vienen del sheet)
