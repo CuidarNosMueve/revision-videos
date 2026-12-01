@@ -11,8 +11,8 @@
  */
 self.REVIEW_CONFIG = {
   driveFolderId: '1H0WjY-R63UuuhB4wWcAaVXrd39IQ0sQs', // 1.3.2.0 REVISION INTERNA PACK 2
-  driveApiKey: 'AIzaSyA6meZ5e5q7kNn2Z7VUOiWMKvYdE2U4hGM', // solo Google Drive API · proyecto "Revision videos"
-  sheetApi: '',
+  driveApiKey: 'AIzaSyA6meZ5e5q7kNn2Z7VUOiWMKvYdE2U4hGM', // solo Drive API, solo desde cuidarnosmueve.github.io
+  sheetApi: 'https://script.google.com/macros/s/AKfycbwNTo2oumr-GsLunjcUZ2Ucj2qHmL5ZuoVoHjaShJu8ubmXNlIjHxRF37M1Nq1te4xT/exec',
   author: '',
   refreshSeconds: 45,
   // Notificaciones push nativas (Firebase Cloud Messaging · proyecto "Revision videos")
