@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2ece1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Revisión">
+<title>Revisión · Galeradas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ece1; --paper-2:#e9e1d2; --card:#fbf8f2; --ink:#1a1915; --ink-2:#55524a; --ink-3:#8d887c; --rule:#1a191522;
+  --red:#e2452b; --blue:#2a3a6b; --green:#2f7d4f; --amber:#c98a12;
+  --serif:'Fraunces',Georgia,serif; --sans:'Instrument Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --tour-bg:#fbf8f2; --tour-ink:#1a1915; --tour-acc:#e2452b; --tour-acc-ink:#fff; --tour-line:#1a191522; --tour-soft:#e2452b10; --tour-radius:4px;
+  --tour-font:'Instrument Sans',system-ui,sans-serif; --tour-display:'Fraunces',Georgia,serif; --tour-mono:'IBM Plex Mono',monospace;
+  --ptr-bg:#1a1915; --ptr-ink:#f2ece1; --ptr-acc:#e2452b; --ptr-acc-ink:#fff;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(#1a19150a 1px,transparent 1px);background-size:4px 4px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.3;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 32px}
+
+/* ---------- cabecera ---------- */
+.mast{border-bottom:3px double var(--ink);padding:16px 0 12px;display:flex;align-items:center;gap:24px}
+.logo{font:800 22px/1 var(--serif);letter-spacing:-.02em}
+.logo i{font-weight:400;color:var(--red)}
+.mast .meta{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.mast .grow{flex:1}
+.sync{font:500 11px var(--mono);color:var(--ink-2);display:flex;gap:8px;align-items:center}
+.sync::before{content:"●";color:var(--amber)}
+.sync[data-mode=sheet]::before{color:var(--green)}
+.linkbtn{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid var(--ink);padding-bottom:1px}
+.linkbtn:hover{color:var(--red);border-color:var(--red)}
+
+/* ---------- titular ---------- */
+.headline{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:end;padding:28px 0 22px;border-bottom:1px solid var(--ink)}
+.num{font:800 112px/.8 var(--serif);color:var(--red);letter-spacing:-.05em;font-variation-settings:"opsz" 144}
+.num small{display:block;font:500 11px var(--mono);letter-spacing:.14em;color:var(--ink-2);margin-bottom:10px;text-transform:uppercase}
+.headline h1{font:600 clamp(30px,4vw,54px)/1 var(--serif);letter-spacing:-.025em}
+.headline p{font:italic 400 19px/1.35 var(--serif);color:var(--ink-2);margin-top:10px}
+.stamps{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.stamps .lbl{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.stamp{font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border:1.5px solid var(--ink-3);color:var(--ink-3);border-radius:3px;transition:.15s;min-width:150px;text-align:center}
+.stamp:hover{color:var(--ink);border-color:var(--ink)}
+.stamp[aria-pressed=true]{transform:rotate(-2deg);border-width:2.5px}
+.stamp[aria-pressed=true][data-rv-status=pendiente]{color:var(--amber);border-color:var(--amber)}
+.stamp[aria-pressed=true][data-rv-status=cambios]{color:var(--red);border-color:var(--red)}
+.stamp[aria-pressed=true][data-rv-status=aprobado]{color:var(--green);border-color:var(--green)}
+
+/* ---------- cuerpo ---------- */
+.body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:36px;padding:26px 0 30px}
+.frame{background:var(--ink);padding:10px;border-radius:2px;box-shadow:10px 10px 0 var(--paper-2),10px 10px 0 1px var(--ink)}
+.stage{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;cursor:ew-resize;user-select:none}
+.stage video{width:100%;height:100%;object-fit:contain;display:block}
+.stage .play-big{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:var(--paper);color:var(--ink);display:grid;place-items:center;transition:.2s;box-shadow:0 0 0 8px #f2ece133}
+.is-playing .play-big,.is-scrubbing .play-big{opacity:0;transform:scale(.85);pointer-events:none}
+.hud{position:absolute;left:0;right:0;bottom:0;padding:26px 20px 16px;background:linear-gradient(transparent,#000c);color:var(--paper);display:flex;align-items:baseline;gap:14px;opacity:0;transition:.2s;pointer-events:none}
+.is-scrubbing .hud{opacity:1}
+.hud .t{font:600 38px/1 var(--serif);font-variant-numeric:tabular-nums}
+.hud .dt{font:600 14px var(--mono);color:#ffb3a5}
+.spin{position:absolute;top:14px;left:14px;font:500 11px var(--mono);color:var(--paper);letter-spacing:.1em;opacity:0}
+.is-loading .spin{opacity:1;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.caption{display:flex;justify-content:space-between;color:#f2ece1aa;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:8px 2px 0}
+
+/* regla de tiempo */
+.ruler{margin-top:26px}
+.timeline{position:relative;height:46px;cursor:pointer;touch-action:none;counter-reset:mk}
+.timeline .base{position:absolute;left:0;right:0;bottom:0;height:16px;border-bottom:1.5px solid var(--ink);
+  background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10%),repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 2%);
+  background-size:100% 100%,100% 45%;background-position:bottom,bottom;background-repeat:no-repeat}
+.timeline [data-rv=buffer]{position:absolute;left:0;bottom:-1.5px;height:1.5px;background:var(--ink-3)}
+.timeline [data-rv=progress]{position:absolute;left:0;bottom:-3px;height:5px;background:var(--red)}
+.timeline [data-rv=playhead]{position:absolute;bottom:-6px;width:0;height:34px;border-left:2px solid var(--red);pointer-events:none}
+.timeline [data-rv=playhead]::before{content:"";position:absolute;top:-6px;left:-7px;border:6px solid transparent;border-top:8px solid var(--red)}
+.timeline::after{content:attr(data-hover-time);position:absolute;left:var(--hover,0);bottom:-24px;transform:translateX(-50%);font:600 11px var(--mono);color:var(--red);opacity:0;pointer-events:none}
+.timeline:hover::after{opacity:1}
+[data-rv=markers]{position:absolute;inset:0 0 16px 0}
+.rv-tl-mark{counter-increment:mk;position:absolute;top:0;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--blue);color:var(--paper);font:700 10.5px var(--mono);display:grid;place-items:center;transition:transform .15s}
+.rv-tl-mark::before{content:counter(mk)}
+.rv-tl-mark::after{content:"";position:absolute;top:21px;left:10px;width:1.5px;height:9px;background:var(--blue)}
+.rv-tl-mark:hover{transform:translateY(-2px) scale(1.1);background:var(--red)}
+.rv-tl-mark:hover::after{background:var(--red)}
+.ruler-meta{display:flex;justify-content:space-between;margin-top:8px;font:500 11px var(--mono);color:var(--ink-2)}
+
+.toolbar{display:flex;align-items:center;gap:6px;margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+.tb{height:40px;min-width:40px;padding:0 10px;display:inline-grid;place-items:center;border:1.5px solid transparent;border-radius:3px;transition:.15s}
+.tb:hover:not(:disabled){border-color:var(--ink)}
+.tb.play{background:var(--ink);color:var(--paper);min-width:56px}
+.tb .i-pause,.is-playing .tb .i-play{display:none}.is-playing .tb .i-pause{display:block}
+.tb .i-muted,.is-muted .tb .i-vol{display:none}.is-muted .tb .i-muted{display:block}
+.clock{font:600 26px/1 var(--serif);font-variant-numeric:tabular-nums;margin:0 12px;letter-spacing:-.01em}
+.clock span{color:var(--ink-3);font-size:16px}
+.tb.speed{font:600 12px var(--mono)}
+.annotate{margin-left:auto;display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 20px;background:var(--red);color:#fff;font:600 15px var(--sans);border-radius:3px;box-shadow:4px 4px 0 var(--ink);transition:.12s}
+.annotate:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.annotate:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.annotate .t{font:600 13px var(--mono);border-left:1px solid #fff6;padding-left:12px}
+.tip{margin-top:12px;font:italic 400 14px var(--serif);color:var(--ink-2)}
+.tip b{font-style:normal;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink)}
+
+/* ---------- notas al margen ---------- */
+.notes{border-left:1px solid var(--ink);padding-left:28px;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 60px);position:sticky;top:20px}
+.notes h2{font:600 26px/1 var(--serif);letter-spacing:-.02em;display:flex;align-items:baseline;gap:10px}
+.notes h2 em{font:500 12px var(--mono);font-style:normal;color:var(--red)}
+.notes .sub{font:italic 14px var(--serif);color:var(--ink-2);margin:4px 0 16px}
+.composer{background:var(--card);border:1.5px solid var(--ink);padding:14px;border-radius:2px;transition:.2s;position:relative}
+.is-composing .composer{box-shadow:6px 6px 0 var(--red)}
+.composer .at{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.composer .tc{font:700 13px var(--mono);color:var(--red);border-bottom:1.5px dotted var(--red)}
+.composer textarea{width:100%;border:0;background:none;resize:vertical;min-height:70px;font:400 17px/1.4 var(--serif);color:var(--ink);padding:8px 0;outline:none}
+.composer textarea::placeholder{color:var(--ink-3);font-style:italic}
+.composer .foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--rule);padding-top:10px}
+.composer .foot input{flex:1;min-width:0;border:0;background:none;font:500 12px var(--mono);color:var(--ink-2);outline:none}
+.composer .foot input::placeholder{color:var(--ink-3)}
+.save{background:var(--ink);color:var(--paper);height:34px;padding:0 14px;font:600 13px var(--sans);border-radius:2px}
+.x{display:none;font:500 12px var(--mono);color:var(--ink-3);text-decoration:underline}
+.is-composing .x{display:block}
+.list{overflow:auto;margin-top:18px;counter-reset:fn;padding-right:6px;scrollbar-width:thin}
+.c{counter-increment:fn;display:grid;grid-template-columns:34px 1fr;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--rule);position:relative;cursor:pointer;transition:background .2s}
+.c::before{content:counter(fn);grid-row:span 3;font:800 28px/1 var(--serif);color:var(--blue);font-variation-settings:"opsz" 144}
+.c:hover::before,.c.is-now::before{color:var(--red)}
+.c.is-now{background:linear-gradient(90deg,#e2452b12,transparent)}
+.c.is-new{animation:ink 1.4s ease}
+@keyframes ink{0%{background:#e2452b33}100%{background:transparent}}
+.c .tc{font:600 12px var(--mono);color:var(--red);text-decoration:underline;text-underline-offset:3px;justify-self:start}
+.c .txt{font:400 17px/1.4 var(--serif);white-space:pre-wrap;word-break:break-word}
+.c .by{font:500 11px var(--mono);color:var(--ink-3);letter-spacing:.04em}
+.c .del{position:absolute;right:0;top:12px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:4px 6px;opacity:0;transition:.15s}
+.c:hover .del,.c .del:focus-visible{opacity:1}
+.c .del:hover{color:var(--red);text-decoration:line-through}
+.empty{padding:30px 0;font:italic 18px/1.4 var(--serif);color:var(--ink-2)}
+.empty b{display:block;font:600 11px var(--mono);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:8px}
+
+/* ---------- hoja de contactos ---------- */
+.sheet{border-top:3px double var(--ink);padding:22px 0 60px}
+.sheet-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.sheet-head h2{font:600 28px/1 var(--serif);letter-spacing:-.02em}
+.sheet-head .nav{display:flex;gap:10px;align-items:center}
+.pn{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1.5px solid var(--ink);border-radius:2px;font-weight:600;max-width:300px}
+.pn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic 15px var(--serif)}
+.pn:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:18px;overflow-x:auto;padding:6px 4px 14px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.card{scroll-snap-align:start;text-align:left;background:var(--card);border:1.5px solid var(--ink);padding:10px;border-radius:2px;transition:.15s;position:relative}
+.card:hover{transform:translateY(-3px);box-shadow:4px 6px 0 var(--ink)}
+.card.is-active{background:var(--ink);color:var(--paper)}
+.card .ph{aspect-ratio:16/9;background:#333 center/cover;position:relative;filter:saturate(.85) contrast(1.05)}
+.card.is-active .ph{filter:none}
+.card .no{position:absolute;left:-1px;top:-1px;background:var(--paper);color:var(--ink);font:800 22px/1 var(--serif);padding:4px 8px 6px;border:1.5px solid var(--ink)}
+.card.is-active .no{background:var(--red);color:#fff;border-color:var(--red)}
+.card .dur{position:absolute;right:6px;bottom:6px;font:600 10.5px var(--mono);background:#000b;color:#fff;padding:2px 6px}
+.card .bar{position:relative;height:4px;margin-top:8px;background:var(--rule)}
+.card.is-active .bar{background:#ffffff26}
+.card .rv-mark{position:absolute;top:-2px;width:2px;height:8px;background:var(--red)}
+.card h3{font:600 18px/1.15 var(--serif);margin:10px 0 6px;letter-spacing:-.01em;min-height:2.3em}
+.card .row{display:flex;justify-content:space-between;align-items:center;font:500 11px var(--mono);color:var(--ink-3)}
+.card.is-active .row{color:#f2ece1aa}
+.st{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1.5px solid currentColor;padding:1px 6px;border-radius:2px}
+.st[data-estado=aprobado]{color:var(--green)}.st[data-estado=cambios]{color:var(--red)}.st[data-estado=pendiente]{color:var(--amber)}
+.card.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-style:dashed;color:var(--ink-2);font:italic 18px var(--serif);text-align:center;min-height:200px}
+.card.add:hover{color:var(--red);border-color:var(--red);box-shadow:none}
+
+[data-rv=toast]{white-space:nowrap;max-width:94vw;position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:var(--paper);padding:12px 12px 12px 18px;display:flex;gap:16px;align-items:center;font:500 14px var(--sans);opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:6px 6px 0 var(--red)}
+[data-rv=toast].is-on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.rv-toast-btn{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#ffb3a5;text-decoration:underline}
+.help{position:fixed;inset:0;background:#f2ece1e6;display:grid;place-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.help.is-on{opacity:1;pointer-events:auto}
+.help-card{background:var(--card);border:1.5px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:30px;width:min(540px,92vw)}
+.help-card h2{font:600 30px/1 var(--serif);margin-bottom:18px}
+.help-card dl{display:grid;grid-template-columns:150px 1fr;gap:10px;font-size:15px}
+.help-card dt{font:600 12px var(--mono);padding-top:3px}
+.drop{position:fixed;inset:16px;border:3px dashed var(--red);display:grid;place-items:center;font:600 34px var(--serif);color:var(--red);background:#f2ece1ee;opacity:0;pointer-events:none;transition:.2s;z-index:70}
+.is-dropping .drop{opacity:1}
+
+/* desplegable programa / semana */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sh-title{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.grp{position:relative;display:inline-flex;align-items:center}
+.grp select{appearance:none;-webkit-appearance:none;height:40px;padding:0 34px 0 14px;border:1.5px solid var(--ink);border-radius:2px;background:var(--card);color:var(--ink);font:italic 400 17px var(--serif);cursor:pointer;max-width:80vw}
+.grp svg{position:absolute;right:12px;pointer-events:none}
+.grp.is-filtered select{background:var(--ink);color:var(--paper)}
+.grp.is-filtered svg{color:var(--paper)}
+/* comentarios finalizados / avisos */
+.fin-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fin{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1.5px solid var(--ink);border-radius:2px;font:600 13px var(--sans);transition:.15s}
+.fin:hover{background:var(--paper-2)}
+.fin.is-final{background:var(--green);border-color:var(--green);color:#fff;transform:rotate(-1deg)}
+.fin-note{font:500 11px var(--mono);color:var(--ink-3)}
+.bell.is-on{color:var(--green);border-color:var(--green)}
+/* selector de diseño */
+.switcher{display:flex;align-items:center;gap:4px}
+.rv-sw-lbl{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-right:4px}
+.rv-sw{width:28px;height:28px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:50%;color:var(--ink);text-decoration:none;font:700 13px var(--serif)}
+.rv-sw:hover{background:var(--paper-2)}
+.rv-sw.is-on{background:var(--red);border-color:var(--red);color:#fff}
+.refresh{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1.5px solid var(--ink);border-radius:2px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.refresh:hover{background:var(--ink);color:var(--paper)}
+
+/* ---------- táctil / iPhone / Android ---------- */
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none){.del{opacity:1 !important}}
+@media (max-width:860px){textarea,input{font-size:16px !important}}
+
+@media (max-width:1000px){
+  .mast{padding-top:calc(12px + env(safe-area-inset-top));gap:12px}
+  .wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+  .sheet{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  .sheet-head{flex-wrap:wrap;gap:12px}.sheet-head .nav{width:100%}.pn{flex:1;max-width:none}.pn span{font-size:14px}
+  .refresh .lbl{display:none}
+  .frame{box-shadow:6px 6px 0 var(--paper-2),6px 6px 0 1px var(--ink)}
+  .tip{display:none}
+  .body{grid-template-columns:1fr}
+  .notes{border-left:0;border-top:1px solid var(--ink);padding:22px 0 0;position:static;max-height:none}
+  .headline{grid-template-columns:auto 1fr}.stamps{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .num{font-size:72px}
+  .wrap{padding:0 18px}
+  .mast .meta,.sync{display:none}
+  .annotate{width:100%;justify-content:center;margin-top:10px}.toolbar{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div data-rv-root>
+<div class="wrap">
+
+  <header class="mast">
+    <div class="logo">Galeradas <i>de video</i></div>
+    <span class="meta" id="fecha"></span>
+    <div class="grow"></div>
+    <span class="sync" data-rv="sync">Conectando…</span>
+    <button class="linkbtn bell" data-rv="notify" aria-label="Notificaciones"><span class="lbl">Activar avisos</span></button>
+    <div class="switcher" data-rv="switcher"></div>
+    <button class="linkbtn" data-rv="help-btn" aria-label="Ayuda">Ayuda</button>
+  </header>
+
+  <section class="headline">
+    <div class="num"><small data-rv="group-label">Pieza</small>Nº<span data-rv="index">01</span></div>
+    <div>
+      <h1 data-rv="title">Cargando…</h1>
+      <p data-rv="desc"></p>
+    </div>
+    <div class="stamps" role="group" aria-label="Estado del video">
+      <span class="lbl">Dictamen</span>
+      <button class="stamp" data-rv-status="pendiente">Por revisar</button>
+      <button class="stamp" data-rv-status="cambios">Requiere cambios</button>
+      <button class="stamp" data-rv-status="aprobado">Aprobado</button>
+    </div>
+  </section>
+
+  <section class="body">
+    <div>
+      <div class="frame">
+        <div class="stage" data-rv="stage">
+          <video data-rv="video" playsinline preload="metadata"></video>
+          <button class="play-big" data-rv="play" aria-label="Reproducir"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
+          <div class="hud" data-rv="hud"><span class="t" data-rv="hud-time">00:00.0</span><span class="dt" data-rv="hud-delta">+0.0s</span></div>
+          <span class="spin">Cargando…</span>
+        </div>
+        <div class="caption"><span>⟷ Scroll lateral o arrastra sobre la imagen</span><span><span data-rv="index">01</span> / <span data-rv="total">06</span></span></div>
+      </div>
+
+      <div class="ruler">
+        <div class="timeline" data-rv="timeline">
+          <div class="base"><div data-rv="buffer"></div><div data-rv="progress"></div></div>
+          <div data-rv="markers"></div>
+          <div data-rv="playhead"></div>
+        </div>
+        <div class="ruler-meta"><span>00:00</span><span data-rv="duration">00:00</span></div>
+      </div>
+
+      <div class="toolbar">
+        <button class="tb" data-rv="prev" aria-label="Video anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="tb play" data-rv="play" aria-label="Reproducir o pausar"><svg class="i-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><svg class="i-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button class="tb" data-rv="next" aria-label="Video siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <span class="clock" data-rv="current">00:00</span>
+        <button class="tb" data-rv="mute" aria-label="Silenciar"><svg class="i-vol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 010 6"/></svg><svg class="i-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
+        <button class="tb speed" data-rv="speed" aria-label="Velocidad">1×</button>
+        <button class="tb" data-rv="fullscreen" aria-label="Pantalla completa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="annotate" data-rv="comment-btn">✎ Anotar en este momento <span class="t" data-rv="comment-btn-time">00:00</span></button>
+      </div>
+      <p class="tip">Atajos: <b>C</b> anotar · <b>Espacio</b> pausa · <b>↑ ↓</b> cambiar de pieza · <b>, .</b> cuadro a cuadro</p>
+    </div>
+
+    <aside class="notes" aria-label="Comentarios">
+      <h2>Notas al margen <em>(<span data-rv="ccount">0</span>)</em></h2>
+      <p class="sub">Cada nota queda amarrada a su segundo exacto.</p>
+      <div class="fin-wrap"><button class="fin" data-rv="finalize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span class="lbl">Marcar comentarios finalizados</span></button><span class="fin-note" data-rv="progress-note"></span></div>
+      <form class="composer" data-rv="composer">
+        <div class="at">Nota en <button type="button" class="tc" data-rv="composer-time" title="Usar tiempo actual">00:00</button></div>
+        <textarea data-rv="composer-input" placeholder="¿Qué debería cambiar aquí?" aria-label="Comentario"></textarea>
+        <div class="foot">
+          <input data-rv="author" placeholder="Firma" aria-label="Tu nombre">
+          <button type="button" class="x" data-rv="composer-cancel">descartar</button>
+          <button class="save" type="submit">Guardar nota</button>
+        </div>
+      </form>
+      <div class="list" data-rv="comments" aria-live="polite"></div>
+    </aside>
+  </section>
+
+  <section class="sheet" aria-label="Todas las piezas">
+    <div class="sheet-head">
+      <div class="sh-title"><h2>Hoja de contactos</h2>
+        <label class="grp" data-rv-groupwrap><span class="sr">Programa y semana</span><select data-rv="group" aria-label="Programa y semana"></select><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 9l6 6 6-6"/></svg></label></div>
+      <div class="nav">
+        <button class="refresh" data-rv="refresh" aria-label="Actualizar videos de Drive" title="Actualizar (R) · en el celular, jala hacia abajo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="lbl">Actualizar</span></button>
+        <button class="pn" data-rv="prev">← <span data-rv="prev-name">—</span></button>
+        <button class="pn" data-rv="next"><span data-rv="next-name">—</span> →</button>
+      </div>
+    </div>
+    <div class="strip" data-rv="playlist"></div>
+    <input type="file" accept="video/*" multiple hidden data-rv="file">
+  </section>
+</div>
+
+<div data-rv="toast" role="status"></div>
+<div class="drop">Suelta aquí tus videos</div>
+<div class="help" data-rv="help" aria-hidden="true">
+  <div class="help-card" role="dialog" aria-label="Atajos de teclado">
+    <h2>Atajos</h2>
+    <dl>
+      <dt>ESPACIO · K</dt><dd>Reproducir / pausar</dd>
+      <dt>← →</dt><dd>±1 segundo (Shift: ±5)</dd>
+      <dt>, .</dt><dd>Cuadro a cuadro</dd>
+      <dt>↑ ↓ · [ ]</dt><dd>Pieza anterior / siguiente</dd>
+      <dt>C</dt><dd>Anotar en el tiempo actual</dd>
+      <dt>SCROLL ⟷</dt><dd>Recorrer el video</dd>
+      <dt>R · JALAR ↓</dt><dd>Actualizar videos de Drive</dd>
+    </dl>
+    <p style="margin-top:20px;display:flex;gap:18px;flex-wrap:wrap"><button class="linkbtn" data-rv="design-picker">Cambiar diseño</button><button class="linkbtn" data-rv="tour">Ver recorrido</button><button class="linkbtn" data-rv="help-close">Cerrar</button></p>
+  </div>
+</div>
+</div>
+
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script>
+document.getElementById('fecha').textContent = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+ReviewKit.mount({
+  design: 2,
+  tour: [
+    { intro: true, sel: '[data-rv=switcher]', title: 'Esta app tiene 3 diseños', text: 'Los tres hacen lo mismo con distinta personalidad. Cambia desde estos círculos cuando quieras; tus notas se conservan.', radius: 30 },
+    { sel: '.frame', title: 'Recorre la pieza deslizando', text: 'Desliza el dedo a los lados sobre la imagen para avanzar o retroceder. En computador, usa el scroll lateral o Shift + rueda. Un toque pausa.', radius: 2 },
+    { sel: '[data-rv=comment-btn]', title: 'Anota en el segundo exacto', text: 'El video se detiene y la nota queda amarrada a ese momento. Atajo: <kbd>C</kbd>.', radius: 3 },
+    { sel: '.ruler', title: 'La regla del tiempo', text: 'Cada círculo azul numerado es una nota, con el mismo número que en el margen. Tócalo para ir a ese momento.', radius: 4 },
+    { sel: '.notes', title: 'Notas al margen', text: 'Tus notas, en orden. Toca una para ir a su segundo y usa «Borrar» para quitarla; tienes unos segundos para deshacer.', radius: 2 },
+    { sel: '.fin-wrap', title: 'Avisos de notas', text: 'Al ver la mitad de la pieza con al menos una nota, el equipo recibe <b>un</b> aviso. Cuando termines, toca «Comentarios finalizados» para enviar el aviso final.', radius: 2 },
+    { sel: '[data-rv=notify]', title: 'Notificaciones', text: 'Actívalas para enterarte de piezas nuevas y de notas, aunque la app esté cerrada. En iPhone, instala primero la app en la pantalla de inicio.', radius: 2 },
+    { sel: '.stamps', title: 'Dictamen', text: 'Sella cada pieza: por revisar, requiere cambios o aprobado. Queda en el sheet.', radius: 3 },
+    { sel: '.sheet-head', title: 'Programa y semana', text: 'Elige en el desplegable qué revisar: Grupo de cocreación, Carpas abrazo… semana por semana. Abajo están las piezas con número, duración, notas y estado. Jala hacia abajo desde arriba de la página o toca «Actualizar» para traer lo nuevo de Drive.', radius: 2 }
+  ],
+  verticalWheel: 'ignore', // la página hace scroll vertical; el video se recorre con scroll lateral, Shift+rueda o arrastrando
+  templates: {
+    playlistItem(v, i, app) {
+      const n = app.commentsFor(v.id).length, est = v.estado || 'pendiente';
+      let html = `<button class="card ${i === app.state.index ? 'is-active' : ''}" data-select="${i}" aria-current="${i === app.state.index}">
+        <div class="ph" style="${app.thumbStyle(v)}"><span class="no">${v.num != null ? v.num : i + 1}</span><span class="dur">${v.duracion ? app.fmt(v.duracion) : '—'}</span></div>
+        <div class="bar">${app.markersHTML(v)}</div>
+        <h3>${app.esc(v.nombre)}</h3>
+        <div class="row"><span class="st" data-estado="${est}">${app.ESTADOS[est].short}</span><span>${v.grupo ? app.esc(v.grupo) + ' · ' : ''}${n} nota${n === 1 ? '' : 's'}${v.final ? ' · ✓' : ''}</span></div>
+      </button>`;
+      if (i === app.state.videos.length - 1) html += `<button class="card add" data-rv="add-video">+ Añadir pieza<small style="font:500 11px var(--mono)">o arrastra un archivo</small></button>`;
+      return html;
+    },
+    comment(c, i, app) {
+      return `<div class="c" data-cid="${c.id}" data-t="${c.t}" data-seek="${c.t}" tabindex="0" role="button" aria-label="Ir a ${app.fmt(c.t)}">
+        <span class="tc">${app.fmt(c.t)}</span>
+        <p class="txt">${app.esc(c.texto)}</p>
+        <span class="by">— ${app.esc(c.autor || 'Revisor')}, ${app.timeAgo(c.fecha)}</span>
+        <button class="del" data-delete="${c.id}" aria-label="Borrar nota en ${app.fmt(c.t)}">Borrar</button>
+      </div>`;
+    },
+    empty() { return `<div class="empty"><b>Página en blanco</b>Detén el video donde algo no convence y escribe la primera nota.</div>`; }
+  }
+});
+document.querySelector('.help').addEventListener('click', (e) => { if (e.target.classList.contains('help')) document.querySelector('[data-rv=help-close]').click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.c')) e.target.click(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "Revisión de videos",
+  "short_name": "Revisión",
+  "description": "Revisa videos de Drive, comenta en el segundo exacto y lleva el estado en Google Sheets.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0d0f",
+  "theme_color": "#0c0d0f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sala de Corte", "url": "./opcion-1-estudio.html" },
+    { "name": "Galeradas", "url": "./opcion-2-editorial.html" },
+    { "name": "Pulso", "url": "./opcion-3-inmersivo.html" }
+  ]
+}
