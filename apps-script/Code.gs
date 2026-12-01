@@ -18,12 +18,14 @@
  * El estado se puede cambiar en cualquier pestaña: se copia solo a las demás.
  *
  * NOTIFICACIONES (push nativo a iPhone/Android con la app instalada + correo opcional):
- *   - Videos nuevos en la carpeta → revisa cada 10 min (activador creado por `setup`).
+ *   - Videos nuevos: SOLO a mano, desde "Control de la app" (menú de la app, contraseña) o
+ *     ejecutando `enviarAvisoVideos` en el editor. La carpeta se revisa cada 10 min solo para organizar el sheet.
  *   - Comentarios a la mitad de un video → un solo aviso por video.
  *   - "Comentarios finalizados" → un aviso con todos los comentarios.
  *   Dispositivos registrados en la pestaña "Dispositivos". Correos opcionales en Config.
  */
 const FIREBASE_PROJECT = 'thermal-proton-516416-h8';
+const ADMIN_PIN = '4732'; // contraseña del "Control de la app" (se comprueba aquí, en el servidor)
 const TAB_DEVICES = 'Dispositivos';
 const DEVICE_HEADERS = ['token', 'autor', 'dispositivo', 'registrado', 'ultimo_uso'];
 
@@ -53,7 +55,8 @@ function setup() {
     ]);
   }
   const keys = cfg.getRange(1, 1, Math.max(cfg.getLastRow(), 1), 1).getValues().map(r => String(r[0]));
-  [['correos_avisos', '', 'Correos (separados por coma) que también reciben los avisos por email. Opcional.']]
+  [['correos_avisos', '', 'Correos (separados por coma) que también reciben los avisos por email. Opcional.'],
+   ['leandro_registrado', '', 'Fecha en que Leandro entró a la app. Vacío = la app pregunta "¿Eres Leandro?" al abrir.']]
     .forEach(r => { if (keys.indexOf(r[0]) < 0) cfg.appendRow(r); });
   ensureTab(TAB_COMMENTS, COMMENT_HEADERS);
   ensureTab(TAB_VIDEOS, VIDEO_HEADERS);
@@ -68,7 +71,7 @@ function setup() {
 /* ======================= web app ======================= */
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'list';
-  if (action === 'list') return json({ ok: true, videos: readVideos(), comments: readComments() });
+  if (action === 'list') return json({ ok: true, videos: readVideos(), comments: readComments(), leandro: !!getConfigValue('leandro_registrado') });
   return json({ ok: false, error: 'Acción desconocida: ' + action });
 }
 
@@ -77,16 +80,21 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const body = JSON.parse(e.postData.contents || '{}');
+    if (body.action === 'pendientes' || body.action === 'avisarNuevos') {
+      if (String(body.pin) !== ADMIN_PIN) return json({ ok: false, error: 'PIN' });
+      if (body.action === 'pendientes') return json(Object.assign({ ok: true }, videosSinAnunciar()));
+      return json(Object.assign({ ok: true }, enviarAvisoVideos(body.titulo, body.texto)));
+    }
     switch (body.action) {
       case 'add': addComment(body.comment); break;
       case 'delete': deleteComment(body.id); break;
       case 'status': setStatus(body.videoId, body.estado); break;
       case 'syncVideos': syncVideos(body.videos || [], body.source); break;
       case 'subscribe': subscribe(body); break;
+      case 'soyLeandro': if (!getConfigValue('leandro_registrado')) setConfigValue('leandro_registrado', new Date()); break;
       case 'unsubscribe': unsubscribe(body.token); break;
       case 'milestone': milestone(body); break;
       case 'reopen': reopen(body.videoId); break;
-      case 'testPush': notifyAll('Prueba de avisos', 'Si ves esto, las notificaciones funcionan ✓', ''); break;
       default: throw new Error('Acción desconocida: ' + body.action);
     }
     return json({ ok: true });
@@ -413,13 +421,67 @@ function checkNewVideos() {
   if (!known) return;                       // primera vez: solo memoriza
   const nuevos = files.filter(f => known.indexOf(f.id) < 0);
   if (!nuevos.length) return;
-  syncVideos(files, 'drive');               // agrega filas y pestañas de semana nuevas
+  syncVideos(files, 'drive');               // agrega filas y pestañas de semana nuevas (sin avisar)
+}
+
+/* Videos de la carpeta que todavía no se han anunciado */
+function videosSinAnunciar() {
+  const props = PropertiesService.getScriptProperties();
+  const files = [];
+  const it = DriveApp.getFolderById(FOLDER_ID).getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (String(f.getMimeType()).indexOf('video/') === 0) files.push(Object.assign({ id: f.getId(), archivo: f.getName(), subido: f.getDateCreated() }, parseName(f.getName())));
+  }
+  let announced = JSON.parse(props.getProperty('announced_ids') || 'null');
+  if (!announced) { // primera vez: lo que ya estaba se da por anunciado
+    announced = files.map(f => f.id);
+    props.setProperty('announced_ids', JSON.stringify(announced));
+  }
+  const nuevos = files.filter(f => announced.indexOf(f.id) < 0)
+    .sort((x, y) => natural(x.archivo, y.archivo))
+    .map(f => ({ id: f.id, nombre: f.nombre, grupo: f.grupo, archivo: f.archivo, subido: f.subido.toISOString() }));
+  const dev = SpreadsheetApp.getActive().getSheetByName(TAB_DEVICES);
+  return { nuevos, total: files.length, dispositivos: dev ? Math.max(dev.getLastRow() - 1, 0) : 0, _ids: files.map(f => f.id) };
+}
+
+/* AVISO MANUAL de videos montados: una notificación con los videos aún no anunciados.
+ * titulo/texto opcionales (desde el Control de la app o desde Config → aviso_titulo / aviso_texto). */
+function enviarAvisoVideos(titulo, texto) {
+  const st = videosSinAnunciar(), nuevos = st.nuevos;
+  titulo = titulo || getConfigValue('aviso_titulo');
+  texto = texto || getConfigValue('aviso_texto');
+  if (!nuevos.length && !texto) return { enviado: false, motivo: 'No hay videos nuevos sin anunciar', dispositivos: st.dispositivos };
   const cfg = getConfig();
   const grupos = [...new Set(nuevos.map(f => f.grupo).filter(String))];
-  const titulo = nuevos.length === 1 ? 'Nuevo video para revisar' : nuevos.length + ' videos nuevos para revisar';
-  const cuerpo = nuevos.length === 1 ? (nuevos[0].grupo ? nuevos[0].grupo + ' · ' : '') + nuevos[0].nombre : (grupos.length ? 'En ' + grupos.join(', ') : nuevos.map(f => f.nombre).slice(0, 3).join(', '));
-  const link = cfg.app ? cfg.app + '#' + nuevos[0].id : 'https://drive.google.com/drive/folders/' + FOLDER_ID;
-  notifyAll(titulo, cuerpo, link, '<ul>' + nuevos.map(f => `<li>${esc((f.grupo ? f.grupo + ' · ' : '') + f.nombre)}</li>`).join('') + '</ul>', 'nuevos');
+  const t = titulo || (nuevos.length === 1 ? 'Nuevo video para revisar' : nuevos.length + ' videos nuevos para revisar');
+  const c = texto || (nuevos.length === 1 ? (nuevos[0].grupo ? nuevos[0].grupo + ' · ' : '') + nuevos[0].nombre
+    : (grupos.length ? 'En ' + grupos.join(', ') : nuevos.map(f => f.nombre).slice(0, 3).join(', ')));
+  const link = cfg.app ? cfg.app + (nuevos[0] ? '#' + nuevos[0].id : '') : 'https://drive.google.com/drive/folders/' + FOLDER_ID;
+  syncVideos(listarCarpeta(), 'drive'); // deja el sheet al día con lo montado
+  const res = notifyAll(t, c, link, '<ul>' + nuevos.map(f => `<li>${esc((f.grupo ? f.grupo + ' · ' : '') + f.nombre)}</li>`).join('') + '</ul>', 'nuevos');
+  PropertiesService.getScriptProperties().setProperty('announced_ids', JSON.stringify(st._ids));
+  setConfigValue('aviso_titulo', ''); setConfigValue('aviso_texto', '');
+  console.log('Aviso enviado: ' + t + ' · ' + c);
+  return { enviado: true, titulo: t, texto: c, videos: nuevos.length, dispositivos: res.enviados, fallidos: res.fallidos };
+}
+
+function listarCarpeta() {
+  const out = [], it = DriveApp.getFolderById(FOLDER_ID).getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (String(f.getMimeType()).indexOf('video/') === 0)
+      out.push(Object.assign({ id: f.getId(), archivo: f.getName(), tamano_mb: Math.round(f.getSize() / 1048576), url: 'https://drive.google.com/file/d/' + f.getId() + '/view' }, parseName(f.getName())));
+  }
+  return out;
+}
+
+function setConfigValue(key, value) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(TAB_CONFIG);
+  if (!sh || !sh.getLastRow()) return;
+  const keys = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]));
+  const i = keys.indexOf(key);
+  if (i >= 0) sh.getRange(i + 1, 2).setValue(value);
 }
 
 function parseName(file) {
@@ -434,7 +496,7 @@ function parseName(file) {
 function notifyAll(title, body, link, html, tag) {
   const sh = SpreadsheetApp.getActive().getSheetByName(TAB_DEVICES);
   const tokens = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])).filter(String) : [];
-  const dead = [];
+  const dead = []; let errores = 0;
   const reqs = tokens.map(t => ({
     url: 'https://fcm.googleapis.com/v1/projects/' + FIREBASE_PROJECT + '/messages:send',
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -446,12 +508,14 @@ function notifyAll(title, body, link, html, tag) {
   if (reqs.length) UrlFetchApp.fetchAll(reqs).forEach((r, i) => {
     const code = r.getResponseCode();
     if (code === 404 || (code === 400 && /UNREGISTERED|INVALID_ARGUMENT/.test(r.getContentText()))) dead.push(tokens[i]);
-    else if (code >= 300) console.warn('FCM ' + code + ': ' + r.getContentText());
+    else if (code >= 300) { errores++; console.warn('FCM ' + code + ': ' + r.getContentText()); }
   });
   dead.forEach(unsubscribe);
+  const resultado = { enviados: tokens.length - dead.length - errores, fallidos: dead.length + errores };
   const mails = (getConfigValue('correos_avisos') || '').split(/[,;\s]+/).filter(x => /@/.test(x));
   if (mails.length) MailApp.sendEmail({ to: mails.join(','), subject: '[Revisión] ' + title + ' · ' + body,
     htmlBody: `<div style="font-family:sans-serif">${html || '<p>' + esc(body) + '</p>'}${link ? `<p><a href="${link}">Abrir</a></p>` : ''}</div>` });
+  return resultado;
 }
 
 function listHtml(cs) {
