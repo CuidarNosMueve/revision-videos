@@ -14,7 +14,15 @@ self.REVIEW_CONFIG = {
   driveApiKey: 'AIzaSyA6meZ5e5q7kNn2Z7VUOiWMKvYdE2U4hGM', // solo Drive API, solo desde cuidarnosmueve.github.io
   sheetApi: 'https://script.google.com/macros/s/AKfycbwNTo2oumr-GsLunjcUZ2Ucj2qHmL5ZuoVoHjaShJu8ubmXNlIjHxRF37M1Nq1te4xT/exec',
   author: '',
-  refreshSeconds: 45,
+  refreshSeconds: 15,   // cada cuánto se traen comentarios y estados de los demás
+  // Carga completa de cada video en la memoria del dispositivo → recorrer hacia los lados es instantáneo.
+  // Gasta datos (≈90–180 MB por video). Pon false para usar solo streaming.
+  // Versiones livianas para revisar (subcarpeta LIVIANOS en Drive, mismo nombre + _LIVIANO.mp4)
+  driveLightFolderId: '12V2K5uBWeWhnKbd9Q5MYX1YWOH-HgwBT',
+  useLight: true,
+  preloadFull: true,
+  preloadNext: true,   // al terminar, carga también el siguiente de la lista
+  preloadKeep: 3,      // máximo de videos completos guardados a la vez
   // Notificaciones push nativas (Firebase Cloud Messaging · proyecto "Revision videos")
   // Valores públicos: identifican la app, no dan acceso a nada.
   firebase: {
