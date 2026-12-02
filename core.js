@@ -764,6 +764,32 @@
       setChip('✓ Listo para navegar fluido', 'on ok'); setTimeout(() => { if (api.current === v) setChip('', ''); }, 2500);
       els('buffer').forEach((n) => (n.style.width = '100%'));
     }
+    /* ----- descargar comentarios (CSV que abre en Excel/Sheets) ----- */
+    function exportComments() {
+      const order = new Map(state.all.map((v, i) => [v.id, i]));
+      const byId = new Map(state.all.map((v, i) => [v.id, { v, i }]));
+      const name = (c) => {
+        const x = byId.get(c.videoId);
+        return x ? (x.v.programa ? `${x.v.programa} ${numLabel(x.v, x.i)} · ` : '') + x.v.nombre : (c.videoNombre || c.videoId);
+      };
+      const list = state.comments.slice().sort((a, b) => ((order.get(a.videoId) ?? 1e9) - (order.get(b.videoId) ?? 1e9)) || (a.t - b.t));
+      if (!list.length) return toast('Todavía no hay comentarios para descargar');
+      const q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+      const fecha = (iso) => { const d = new Date(iso); return isNaN(d) ? (iso || '') : d.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }); };
+      const lines = [['Video', 'Tiempo (min:seg)', 'Comentario', 'Autor', 'Fecha', 'Estado'].map(q).join(';')]
+        .concat(list.map((c) => [name(c), fmt(c.t), c.texto, c.autor, fecha(c.fecha), c.estado || 'abierto'].map(q).join(';')));
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const fname = `Comentarios_${new Date().toISOString().slice(0, 10)}.csv`;
+      const file = typeof File === 'function' ? new File([blob], fname, { type: 'text/csv' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        navigator.share({ files: [file], title: 'Comentarios de revisión' }).catch(() => {});
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      }
+      toast(`Descargando ${list.length} comentarios`);
+    }
+
     function qualityLabel() {
       const m = qualityMode(), auto = qualityPref() === 'auto';
       const txt = m === 'original' ? 'Calidad: original' : 'Calidad: liviana';
@@ -1046,6 +1072,7 @@
         case 'admin': return;
         case 'tour': toggleHelp(false); return runTour(true);
         case 'quality': return toggleQuality();
+        case 'export': toggleHelp(false); return exportComments();
       }
     });
 
