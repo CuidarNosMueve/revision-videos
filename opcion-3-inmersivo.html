@@ -347,7 +347,7 @@ ReviewKit.mount({
     playlistItem(v, i, app) {
       const n = app.commentsFor(v.id).length, est = v.estado || 'pendiente';
       return `<button class="tile ${i === app.state.index ? 'is-active' : ''}" data-select="${i}" style="${app.thumbStyle(v)}" aria-label="${app.esc(v.nombre)}" aria-current="${i === app.state.index}">
-        <span class="n">${v.num != null ? v.num : String(i + 1).padStart(2, '0')}</span><i class="dot" data-estado="${est}"></i>
+        <span class="n">${app.esc(app.numLabel(v, i))}</span><i class="dot" data-estado="${est}"></i>
         ${n ? `<span class="cc">${v.final ? '✓' : '💬'} ${n}</span>` : ''}
         <span class="lbl">${app.esc(v.nombre)}<small>${v.grupo ? app.esc(v.grupo) + ' · ' : ''}${v.duracion ? app.fmt(v.duracion) : '··:··'} · ${app.ESTADOS[est].label}${n ? ` · ${n} comentario${n > 1 ? 's' : ''}` : ''}</small></span>
       </button>`;

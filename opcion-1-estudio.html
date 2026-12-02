@@ -379,14 +379,14 @@ ReviewKit.mount({
       const n = app.commentsFor(v.id).length, est = v.estado || 'pendiente';
       return `<button class="item ${i === app.state.index ? 'is-active' : ''}" data-select="${i}" aria-current="${i === app.state.index}">
         <div class="thumb" style="${app.thumbStyle(v)}">
-          <span class="n">${v.grupo ? app.esc(v.grupo.replace('_', ' ')) + (v.num != null ? '·' + v.num : '') : String(i + 1).padStart(2, '0')}</span>
+          <span class="n">${app.esc(app.numLabel(v, i))}</span>
           <span class="d">${v.duracion ? app.fmt(v.duracion) : '··:··'}</span>
           <div class="marks">${app.markersHTML(v)}</div>
         </div>
         <div class="meta">
           <span class="name">${app.esc(v.nombre)}</span>
           <span class="sub"><span class="chip" data-estado="${est}">${app.ESTADOS[est].short}</span>${n ? `💬 ${n}` : ''}${v.final ? '<span class="fin-badge">✓ final</span>' : ''}</span>
-          ${v.grupo ? `<span class="sub">${app.esc(v.grupo)}${v.num != null ? ' · ' + v.num : ''}</span>` : ''}
+          ${v.programa ? `<span class="sub">${app.esc(app.progName(v.programa))} · ${app.esc(app.numLabel(v, i))}</span>` : ''}
         </div>
       </button>`;
     },

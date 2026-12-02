@@ -370,7 +370,7 @@ ReviewKit.mount({
     playlistItem(v, i, app) {
       const n = app.commentsFor(v.id).length, est = v.estado || 'pendiente';
       let html = `<button class="card ${i === app.state.index ? 'is-active' : ''}" data-select="${i}" aria-current="${i === app.state.index}">
-        <div class="ph" style="${app.thumbStyle(v)}"><span class="no">${v.num != null ? v.num : i + 1}</span><span class="dur">${v.duracion ? app.fmt(v.duracion) : '—'}</span></div>
+        <div class="ph" style="${app.thumbStyle(v)}"><span class="no">${app.esc(app.numLabel(v, i))}</span><span class="dur">${v.duracion ? app.fmt(v.duracion) : '—'}</span></div>
         <div class="bar">${app.markersHTML(v)}</div>
         <h3>${app.esc(v.nombre)}</h3>
         <div class="row"><span class="st" data-estado="${est}">${app.ESTADOS[est].short}</span><span>${v.grupo ? app.esc(v.grupo) + ' · ' : ''}${n} nota${n === 1 ? '' : 's'}${v.final ? ' · ✓' : ''}</span></div>
