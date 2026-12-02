@@ -14,6 +14,8 @@
     { sheetApi: '', author: '', videos: null, driveFolderId: '', driveApiKey: '', refreshSeconds: 45, programas: {}, preloadFull: true, preloadNext: true, preloadKeep: 3, driveLightFolderId: '', useLight: true },
     self.REVIEW_CONFIG || window.REVIEW_CONFIG || {}
   );
+  // Sincronización frecuente entre dispositivos (máx. 15 s aunque config.js diga más)
+  CFG.refreshSeconds = Math.min(Number(CFG.refreshSeconds) || 15, 15);
 
   const SAMPLE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
   const DEFAULT_VIDEOS = [
