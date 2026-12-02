@@ -116,7 +116,7 @@
       } catch (e) { console.warn('[livianos]', e); }
     }
     const lightBy = Object.fromEntries(lights.map((f) => [baseName(f.name), f]));
-    return sortVideos(files.map((f) => {
+    return applyQuality(sortVideos(files.map((f) => {
       const n = parseName(f.name);
       const lt = lightBy[baseName(f.name)];
       const mb = f.size ? Math.round(f.size / 1048576) + ' MB' : '';
@@ -125,12 +125,13 @@
         id: f.id, nombre: n.nombre, codigo: n.codigo, programa: n.programa, programaNombre: progName(n.programa),
         semana: n.semana, num: n.num, grupo: n.grupo, archivo: f.name,
         url: driveMedia(lt ? lt.id : f.id), original: driveMedia(f.id), liviano: !!lt, lightId: lt ? lt.id : '',
+        lightUrl: lt ? driveMedia(lt.id) : '', lightSize: lt ? Number(lt.size) || 0 : 0, origSize: Number(f.size) || 0,
         miniatura: driveThumb(f.id),
-        descripcion: f.description || [n.programa ? `${progName(n.programa)} · Semana ${n.semana}${n.num != null ? ' · Nº ' + n.num : ''}` : '', lt ? 'versión liviana' : mb].filter(Boolean).join(' · '),
+        descripcion: f.description || [n.programa ? `${progName(n.programa)} · Semana ${n.semana}${n.num != null ? ' · Nº ' + n.num : ''}` : ''].filter(Boolean).join(' · '),
         duracion: dur ? dur / 1000 : null,
         modificado: f.modifiedTime, size: Number(lt ? lt.size : f.size) || 0, estado: 'pendiente'
       };
-    }));
+    })));
   }
 
   // Desplaza solo el contenedor (no la página) para mostrar un elemento
@@ -152,6 +153,26 @@
     let h = 0;
     for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) % 360;
     return h;
+  }
+
+  /* ---------- calidad: originales en computador, livianos en celular ---------- */
+  function isDesktop() {
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return false;
+    if (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)) return false; // iPad con modo escritorio
+    return true;
+  }
+  function qualityPref() { return ls.get('rv.quality', 'auto'); }
+  function qualityMode() { const p = qualityPref(); return p === 'auto' ? (isDesktop() ? 'original' : 'liviano') : p; }
+  function applyQuality(list) {
+    const orig = qualityMode() === 'original';
+    (list || []).forEach((v) => {
+      if (!v.lightUrl || !v.original) return;
+      v.url = orig ? v.original : v.lightUrl;
+      v.liviano = !orig;
+      v.size = (orig ? v.origSize : v.lightSize) || v.size;
+    });
+    return list;
   }
 
   /* ---------- almacenamiento ---------- */
@@ -743,6 +764,29 @@
       setChip('✓ Listo para navegar fluido', 'on ok'); setTimeout(() => { if (api.current === v) setChip('', ''); }, 2500);
       els('buffer').forEach((n) => (n.style.width = '100%'));
     }
+    function qualityLabel() {
+      const m = qualityMode(), auto = qualityPref() === 'auto';
+      const txt = m === 'original' ? 'Calidad: original' : 'Calidad: liviana';
+      document.querySelectorAll('[data-rv="quality"]').forEach((b) => {
+        b.textContent = '🎞 ' + txt + (auto ? ' (auto)' : '');
+        b.title = m === 'original' ? 'Toca para usar los videos livianos (cargan más rápido)' : 'Toca para ver los videos grandes en calidad original';
+      });
+    }
+    function toggleQuality() {
+      const next = qualityMode() === 'original' ? 'liviano' : 'original';
+      ls.set('rv.quality', next === (isDesktop() ? 'original' : 'liviano') ? 'auto' : next);
+      const t = video.currentTime, playing = !video.paused, cur = api.current;
+      jobs.forEach((j) => j.ctrl.abort()); jobs.clear();
+      full.forEach((u) => URL.revokeObjectURL(u)); full.clear();
+      applyQuality(state.all); qualityLabel();
+      if (cur) {
+        select(state.index);
+        video.addEventListener('loadedmetadata', () => { video.currentTime = t; if (playing) video.play().catch(() => {}); }, { once: true });
+      }
+      toast(next === 'original' ? 'Ahora ves los videos grandes (calidad original)' : 'Ahora ves los videos livianos');
+    }
+    qualityLabel();
+    api.quality = () => ({ modo: qualityMode(), preferencia: qualityPref(), computador: isDesktop() });
     api.preloadInfo = () => ({ completos: [...full.keys()], cargando: [...jobs].map(([id, j]) => [id, j.pct]) });
 
     function select(i, { autoplay = false } = {}) {
@@ -1001,6 +1045,7 @@
         case 'design-picker': toggleHelp(false); return openPicker();
         case 'admin': return;
         case 'tour': toggleHelp(false); return runTour(true);
+        case 'quality': return toggleQuality();
       }
     });
 
