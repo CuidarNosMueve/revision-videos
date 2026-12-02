@@ -11,9 +11,11 @@
   'use strict';
 
   const CFG = Object.assign(
-    { sheetApi: '', author: '', videos: null, driveFolderId: '', driveApiKey: '', refreshSeconds: 45, programas: {} },
+    { sheetApi: '', author: '', videos: null, driveFolderId: '', driveApiKey: '', refreshSeconds: 45, programas: {}, preloadFull: true, preloadNext: true, preloadKeep: 3, driveLightFolderId: '', useLight: true },
     self.REVIEW_CONFIG || window.REVIEW_CONFIG || {}
   );
+  // Sincronización frecuente entre dispositivos (máx. 15 s aunque config.js diga más)
+  CFG.refreshSeconds = Math.min(Number(CFG.refreshSeconds) || 15, 15);
 
   const SAMPLE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
   const DEFAULT_VIDEOS = [
@@ -87,25 +89,48 @@
   }
 
   // Lista los videos de una carpeta pública de Drive (se actualiza sola al subir videos nuevos)
+  async function driveQuery(q, fields) {
+    const out = []; let token = '';
+    do {
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('nextPageToken,files(' + fields + ')')}&pageSize=200${token ? '&pageToken=' + token : ''}&key=${encodeURIComponent(CFG.driveApiKey)}`);
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message);
+      out.push(...(j.files || [])); token = j.nextPageToken || '';
+    } while (token);
+    return out;
+  }
+  const baseName = (n) => String(n).replace(/\.[^.]+$/, '').replace(/[_\s-]*(LIVIANO|PROXY|REV)$/i, '').normalize('NFC').toLowerCase().trim();
+  // Lista los videos de la carpeta y los empareja con su versión liviana (subcarpeta LIVIANOS)
   async function listDriveFolder() {
-    const q = encodeURIComponent(`'${CFG.driveFolderId}' in parents and mimeType contains 'video/' and trashed = false`);
-    const fields = encodeURIComponent('files(id,name,size,modifiedTime,description,videoMediaMetadata(durationMillis))');
-    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=200&key=${encodeURIComponent(CFG.driveApiKey)}`);
-    const j = await r.json();
-    if (j.error) throw new Error(j.error.message);
-    return sortVideos((j.files || [])
-      .map((f) => {
-        const n = parseName(f.name);
-        const mb = f.size ? Math.round(f.size / 1048576) + ' MB' : '';
-        return {
-          id: f.id, nombre: n.nombre, codigo: n.codigo, programa: n.programa, programaNombre: progName(n.programa),
-          semana: n.semana, num: n.num, grupo: n.grupo, archivo: f.name,
-          url: driveMedia(f.id), miniatura: driveThumb(f.id),
-          descripcion: f.description || [n.programa ? `${progName(n.programa)} · Semana ${n.semana}${n.num != null ? ' · Nº ' + n.num : ''}` : '', mb].filter(Boolean).join(' · '),
-          duracion: f.videoMediaMetadata && f.videoMediaMetadata.durationMillis ? f.videoMediaMetadata.durationMillis / 1000 : null,
-          modificado: f.modifiedTime, size: Number(f.size) || 0, estado: 'pendiente'
-        };
-      }));
+    const F = 'id,name,size,modifiedTime,description,videoMediaMetadata(durationMillis)';
+    const files = await driveQuery(`'${CFG.driveFolderId}' in parents and mimeType contains 'video/' and trashed = false`, F);
+    let lights = [];
+    if (CFG.useLight) {
+      try {
+        let lid = CFG.driveLightFolderId;
+        if (!lid) {
+          const dirs = await driveQuery(`'${CFG.driveFolderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`, 'id,name');
+          const d = dirs.find((x) => /livian|proxy/i.test(x.name)); lid = d && d.id;
+        }
+        if (lid) lights = await driveQuery(`'${lid}' in parents and mimeType contains 'video/' and trashed = false`, F);
+      } catch (e) { console.warn('[livianos]', e); }
+    }
+    const lightBy = Object.fromEntries(lights.map((f) => [baseName(f.name), f]));
+    return sortVideos(files.map((f) => {
+      const n = parseName(f.name);
+      const lt = lightBy[baseName(f.name)];
+      const mb = f.size ? Math.round(f.size / 1048576) + ' MB' : '';
+      const dur = (f.videoMediaMetadata && f.videoMediaMetadata.durationMillis) || (lt && lt.videoMediaMetadata && lt.videoMediaMetadata.durationMillis);
+      return {
+        id: f.id, nombre: n.nombre, codigo: n.codigo, programa: n.programa, programaNombre: progName(n.programa),
+        semana: n.semana, num: n.num, grupo: n.grupo, archivo: f.name,
+        url: driveMedia(lt ? lt.id : f.id), original: driveMedia(f.id), liviano: !!lt, lightId: lt ? lt.id : '',
+        miniatura: driveThumb(f.id),
+        descripcion: f.description || [n.programa ? `${progName(n.programa)} · Semana ${n.semana}${n.num != null ? ' · Nº ' + n.num : ''}` : '', lt ? 'versión liviana' : mb].filter(Boolean).join(' · '),
+        duracion: dur ? dur / 1000 : null,
+        modificado: f.modifiedTime, size: Number(lt ? lt.size : f.size) || 0, estado: 'pendiente'
+      };
+    }));
   }
 
   // Desplaza solo el contenedor (no la página) para mostrar un elemento
@@ -182,12 +207,37 @@
       }
       return { videos, comments: comments || [] };
     },
-    async post(payload) {
+    async post(payload, fromQueue) {
       if (this.mode !== 'sheet') return;
-      // text/plain evita el preflight CORS con Apps Script
-      await fetch(CFG.sheetApi, { method: 'POST', body: JSON.stringify(payload) });
+      try {
+        // text/plain evita el preflight CORS con Apps Script
+        const r = await fetch(CFG.sheetApi, { method: 'POST', body: JSON.stringify(payload) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json().catch(() => ({ ok: true }));
+        if (j && j.ok === false && j.error !== 'PIN') throw new Error(j.error || 'error');
+        return j;
+      } catch (err) {
+        // sin conexión: se guarda en la cola y se reenvía después (nada se pierde)
+        if (!fromQueue && /^(add|delete|status|milestone|reopen)$/.test(payload.action)) {
+          const q = ls.get('rv.outbox', []); q.push(payload); ls.set('rv.outbox', q);
+          return { ok: false, queued: true };
+        }
+        throw err;
+      }
     },
+    async flush() {
+      if (this.mode !== 'sheet' || this.flushing) return 0;
+      const q = ls.get('rv.outbox', []); if (!q.length) return 0;
+      this.flushing = true; let sent = 0;
+      try {
+        while (q.length) { await this.post(q[0], true); q.shift(); ls.set('rv.outbox', q); sent++; }
+      } catch (e) { /* sigue sin conexión: se intenta luego */ }
+      this.flushing = false;
+      return sent;
+    },
+    pendingIds() { const q = ls.get('rv.outbox', []); return { add: new Set(q.filter((x) => x.action === 'add').map((x) => x.comment.id)), del: new Set(q.filter((x) => x.action === 'delete').map((x) => x.id)) }; },
     saveLocal(comments) { ls.set('rv.comments', comments.filter((c) => !c.local)); },
+    // copia local por si se abre sin conexión
     saveStatus(id, estado) { const s = ls.get('rv.status', {}); s[id] = estado; ls.set('rv.status', s); }
   };
 
@@ -290,6 +340,10 @@
 .rv-sw-lbl{cursor:pointer}
 [data-rv="notify"].is-on{position:relative}
 [data-rv="notify"].is-on::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 2px currentColor}
+.rv-load{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:92;padding:8px 14px;border-radius:99px;background:#111d;color:#fff;font:600 12.5px/1.2 var(--tour-font,system-ui,sans-serif);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+.rv-load.on{opacity:1;transform:translate(-50%,0)}
+.rv-load.ok{background:#1f9d63e6}.rv-load.warn{background:#b4531de6}
+.is-fs .rv-load{bottom:auto;top:calc(70px + env(safe-area-inset-top))}
 .rv-noscroll,.rv-noscroll body{overflow:hidden !important}
 .rv-fs{position:fixed;inset:0;z-index:88;background:#000;display:none;color:#fff;font-family:var(--tour-font,system-ui,sans-serif);touch-action:none;user-select:none;-webkit-user-select:none}
 .rv-fs.is-on{display:block}
@@ -623,19 +677,83 @@
       highlightNow();
     }
     function updateBuffer() {
+      if (api.current && (full.has(api.current.id) || jobs.has(api.current.id))) return; // la barra muestra la carga completa
       const d = video.duration; if (!d || !video.buffered.length) return;
       const end = video.buffered.end(video.buffered.length - 1);
       els('buffer').forEach((n) => (n.style.width = (end / d) * 100 + '%'));
     }
 
     /* ----- acciones ----- */
+    /* ---------- carga completa del video (navegación lateral fluida) ---------- */
+    const full = new Map();     // id -> objectURL del video completo en memoria
+    const jobs = new Map();     // id -> { ctrl, pct }
+    const chip = document.createElement('div');
+    chip.className = 'rv-load'; chip.setAttribute('aria-live', 'polite');
+    root.appendChild(chip);
+    function setChip(text, cls) { chip.textContent = text; chip.className = 'rv-load ' + (cls || ''); }
+    function loadState() {
+      const v = api.current; if (!v) return;
+      const j = jobs.get(v.id);
+      if (full.has(v.id)) { setChip('', ''); els('buffer').forEach((n) => (n.style.width = '100%')); }
+      else if (j) { setChip(`Cargando video completo · ${j.pct}%`, 'on'); els('buffer').forEach((n) => (n.style.width = j.pct + '%')); }
+    }
+    function keepCache() {
+      const keep = new Set([api.current && api.current.id, state.videos[state.index + 1] && state.videos[state.index + 1].id]);
+      while (full.size > Math.max(1, CFG.preloadKeep)) {
+        const old = [...full.keys()].find((id) => !keep.has(id)); if (!old) break;
+        URL.revokeObjectURL(full.get(old)); full.delete(old);
+      }
+      jobs.forEach((j, id) => { if (!keep.has(id)) { j.ctrl.abort(); jobs.delete(id); } });
+    }
+    async function preload(v) {
+      if (!CFG.preloadFull || !v || v.local || full.has(v.id) || jobs.has(v.id)) return;
+      const src = normalizeUrl(v.url); if (!src || src.startsWith('blob:')) return;
+      const ctrl = new AbortController(), job = { ctrl, pct: 0 };
+      jobs.set(v.id, job); loadState();
+      try {
+        const r = await fetch(src, { signal: ctrl.signal });
+        if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+        const total = Number(r.headers.get('Content-Length')) || Number(v.size) || 0;
+        const reader = r.body.getReader(), parts = []; let got = 0, last = 0;
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          parts.push(value); got += value.length;
+          if (total) { job.pct = Math.min(99, Math.floor((got / total) * 100)); if (job.pct !== last) { last = job.pct; if (api.current === v) loadState(); } }
+        }
+        const url = URL.createObjectURL(new Blob(parts, { type: r.headers.get('Content-Type') || 'video/mp4' }));
+        full.set(v.id, url); jobs.delete(v.id);
+        if (api.current === v) swapToFull(v);
+        keepCache();
+        // después, el siguiente de la lista
+        const nx = state.videos[state.index + 1];
+        if (CFG.preloadNext && api.current === v && nx) preload(nx);
+      } catch (e) {
+        jobs.delete(v.id);
+        if (e.name !== 'AbortError' && api.current === v) { setChip('Navegación normal (no se pudo cargar completo)', 'on warn'); setTimeout(() => setChip('', ''), 3500); }
+      }
+    }
+    function swapToFull(v) {
+      const url = full.get(v.id); if (!url || video.src === url) return;
+      const t = video.currentTime, playing = !video.paused, rate = video.playbackRate;
+      video.src = url;
+      video.addEventListener('loadedmetadata', () => {
+        video.currentTime = t; video.playbackRate = rate;
+        if (playing) video.play().catch(() => {});
+      }, { once: true });
+      setChip('✓ Listo para navegar fluido', 'on ok'); setTimeout(() => { if (api.current === v) setChip('', ''); }, 2500);
+      els('buffer').forEach((n) => (n.style.width = '100%'));
+    }
+    api.preloadInfo = () => ({ completos: [...full.keys()], cargando: [...jobs].map(([id, j]) => [id, j.pct]) });
+
     function select(i, { autoplay = false } = {}) {
       if (i < 0 || i >= state.videos.length) return;
       cancelComposing();
       state.index = i;
       const v = api.current;
       root.classList.add('is-loading');
-      video.src = normalizeUrl(v.url);
+      video.src = full.get(v.id) || normalizeUrl(v.url);
+      setChip('', ''); keepCache(); preload(v);
+      if (!full.has(v.id)) loadState();
       if (v.miniatura || v.thumb) video.poster = v.miniatura || v.thumb; else video.removeAttribute('poster');
       video.load();
       if (autoplay || fsOn) video.play().catch(() => {});
@@ -667,10 +785,10 @@
     function addComment(texto, t) {
       texto = String(texto || '').trim(); if (!texto) return;
       const v = api.current;
-      const c = { id: uid(), videoId: v.id, videoNombre: v.nombre, grupo: v.grupo || '', t: Math.round((t ?? video.currentTime) * 10) / 10, texto, autor: CFG.author || getAuthor(), fecha: new Date().toISOString(), local: !!v.local };
+      const c = { id: uid(), videoId: v.id, videoNombre: (v.programa ? `${v.programa} ${numLabel(v, state.index)} · ` : '') + v.nombre, grupo: v.grupo || '', t: Math.round((t ?? video.currentTime) * 10) / 10, texto, autor: CFG.author || getAuthor(), fecha: new Date().toISOString(), local: !!v.local };
       state.comments.push(c);
       persist(); render();
-      Store.post({ action: 'add', comment: c }).catch(() => toast('No se pudo guardar en el sheet'));
+      Store.post({ action: 'add', comment: c }).then((r) => { if (r && r.queued) toast('Sin conexión: el comentario se enviará solo al volver internet'); }).catch(() => {});
       flash(c.id);
       setTimeout(() => checkHalf(v), 2600);
       return c;
@@ -994,6 +1112,12 @@
       applyFilter();
       renderGroups();
       state.comments = (data.comments || []).map((c) => Object.assign({}, c, { t: parseFloat(c.t) || 0 }));
+      if (Store.mode === 'sheet') {
+        const q = ls.get('rv.outbox', []), have = new Set(state.comments.map((c) => c.id));
+        q.forEach((x) => { if (x.action === 'add' && !have.has(x.comment.id)) state.comments.push(Object.assign({}, x.comment, { t: parseFloat(x.comment.t) || 0 })); });
+        const del = new Set(q.filter((x) => x.action === 'delete').map((x) => x.id));
+        state.comments = state.comments.filter((c) => !del.has(c.id));
+      }
       els('sync').forEach((n) => {
         n.dataset.mode = Store.mode;
         const src = Store.source === 'drive' ? 'Drive en vivo · ' : '';
@@ -1011,6 +1135,10 @@
       state.videos.forEach((v, i) => setTimeout(() => enrich(v), 150 * i));
       if (opts.onReady) opts.onReady(api);
       if (CFG.refreshSeconds > 0 && (Store.mode === 'sheet' || Store.source === 'drive')) setInterval(() => refresh(false), CFG.refreshSeconds * 1000);
+      // al volver a la app o recuperar internet: envía lo pendiente y trae lo de los demás
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
+      addEventListener('online', () => refresh(false));
+      Store.flush();
       setTimeout(() => syncSheet(true), 2500);
       renderBell(); detectNews(false);
       if (notifyOn()) registerPush(false);
@@ -1027,6 +1155,8 @@
       refreshing = true;
       if (manual) { ptr.classList.add('is-loading'); root.classList.add('is-refreshing'); }
       try {
+        const sentQ = await Store.flush();
+        if (sentQ && manual) toast(`${sentQ} cambio${sentQ > 1 ? 's' : ''} pendiente${sentQ > 1 ? 's' : ''} enviado${sentQ > 1 ? 's' : ''}`);
         const data = await Store.load();
         const curId = api.current && api.current.id;
         const before = new Set(state.all.map((v) => v.id));
@@ -1042,8 +1172,10 @@
         applyFilter(); renderGroups();
         if (Store.mode === 'sheet') {
           const server = new Set(data.comments.map((c) => c.id));
-          const pending = state.comments.filter((c) => !server.has(c.id) && Date.now() - new Date(c.fecha).getTime() < 30000);
-          state.comments = data.comments.map((c) => Object.assign({}, c, { t: parseFloat(c.t) || 0 })).concat(pending);
+          const pq = Store.pendingIds();
+          const pending = state.comments.filter((c) => !server.has(c.id) && (pq.add.has(c.id) || Date.now() - new Date(c.fecha).getTime() < 30000));
+          state.comments = data.comments.filter((c) => !pq.del.has(c.id)).map((c) => Object.assign({}, c, { t: parseFloat(c.t) || 0 })).concat(pending);
+          persist();
         }
         const idx = state.videos.findIndex((v) => v.id === curId);
         if (idx >= 0) { state.index = idx; render(); } else select(0);

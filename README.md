@@ -37,6 +37,22 @@ App web estática para revisar videos con comentarios por tiempo. Tiene **3 dise
 
 La clave ya está en `config.js` (proyecto de Google Cloud "Revision videos", limitada a Google Drive API). Si necesitas otra: Google Cloud Console → proyecto nuevo → habilitar **Google Drive API** → Credenciales → **Clave de API**. Luego restríngela a `https://TU-USUARIO.github.io/*` y solo a Drive API. La carpeta debe estar compartida como "Cualquier persona con el enlace".
 
+## Versiones livianas para revisar
+
+La app reproduce las **versiones livianas** de la subcarpeta de Drive **LIVIANOS**: 540×960, unos 4–6 MB por video frente a 100–180 MB del original, con un fotograma clave cada medio segundo para recorrer el video de lado a lado sin saltos. Cada video se descarga completo al abrirlo y deja precargado el siguiente.
+
+- Nombre: igual al original + `_LIVIANO.mp4`. Ejemplo: `CST_2-1_Es normal estar alerta_LIVIANO.mp4`.
+- Si un video no tiene liviano, la app usa el original.
+- Para crear uno con ffmpeg:
+  `ffmpeg -i ORIGINAL.mp4 -vf scale=540:960 -c:v libx264 -preset veryfast -crf 27 -maxrate 1800k -bufsize 3600k -g 15 -keyint_min 15 -sc_threshold 0 -c:a aac -b:a 96k -movflags +faststart ORIGINAL_LIVIANO.mp4`
+
+## Todo queda guardado (cualquier dispositivo)
+
+- Comentarios, estados, "comentarios finalizados" y avisos se guardan en el sheet y se ven en cualquier dispositivo.
+- La app trae lo nuevo **cada 15 s** y cada vez que se vuelve a abrir.
+- **Sin internet**, lo que hagas queda en cola en el celular y se envía solo al volver la conexión.
+- Cada comentario guarda el **nombre del video** (con su código, p. ej. "CST 2-1 · Es normal estar alerta") y el **tiempo exacto** (segundo y mm:ss).
+
 ## Notificaciones nativas
 
 La app instalada en la pantalla de inicio recibe notificaciones del sistema **aunque esté cerrada**: en Android y en iPhone con iOS 16.4 o posterior.
