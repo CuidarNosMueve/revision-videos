@@ -258,6 +258,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <span class="sync" data-rv="sync">Conectando…</span>
     <button class="btn-ghost bell" data-rv="notify" aria-label="Notificaciones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="lbl">Activar avisos</span></button>
     <div class="switcher" data-rv="switcher"></div>
+    <button class="btn-ghost" data-sal="open" aria-label="Salidas de grabación" title="Ajustar salidas de grabación"><span class="lbl">Salidas</span> <span aria-hidden="true">🎥</span></button>
     <button class="btn-ghost" data-rv="tour" aria-label="Ver tutorial" title="Ver cómo funciona la app"><span class="lbl">Tutorial</span> <span aria-hidden="true">✦</span></button>
     <button class="btn-ghost" data-rv="help-btn" aria-label="Menú, ayuda y atajos"><span class="lbl">Menú</span> <kbd>?</kbd></button>
   </header>
@@ -358,8 +359,9 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   </div>
 </div>
 
-<script src="config.js?v=20"></script>
-<script src="core.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="core.js?v=21"></script>
+<script src="salidas.js?v=21"></script>
 <script>
 const ICON_DEL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 ReviewKit.mount({
