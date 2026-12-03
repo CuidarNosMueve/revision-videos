@@ -177,7 +177,7 @@
     if (panel) return;
     panel = document.createElement('div');
     panel.className = 'sal-panel';
-    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Salidas de grabación');
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Salidas y locaciones');
     document.body.appendChild(panel);
     document.body.classList.add('sal-open');
     try { const v = document.querySelector('video'); v && v.pause(); } catch (e) {}
@@ -199,7 +199,7 @@
     panel.innerHTML = `
       <div class="sal-head">
         <button type="button" class="sal-x" data-a="close" aria-label="Cerrar">✕</button>
-        <div><h2>Salidas de grabación</h2><p>Elige una salida para ajustarla, o haz el ajuste general pregunta por pregunta.</p></div>
+        <div><h2>Salidas y locaciones</h2><p>Elige una salida para ajustarla, o haz el ajuste general pregunta por pregunta.</p></div>
       </div>
       <div class="sal-actions">
         <button type="button" class="sal-big" data-a="wizard">✦ Ajuste general</button>
@@ -381,9 +381,61 @@
     setTimeout(() => d.classList.add('in'), 10); setTimeout(() => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); }, 3200);
   }
 
+  /* ---------- aviso de la sección nueva + recorrido (solo las 3 primeras veces) ---------- */
+  const TOURK = 'rv.salTour', MAXT = 3;
+  let tourOv = null;
+  function spot(target, html, buttons) {
+    return new Promise((done) => {
+      if (tourOv) tourOv.remove();
+      tourOv = document.createElement('div'); tourOv.className = 'sal-tour';
+      const r = target ? target.getBoundingClientRect() : null, pad = 8;
+      const hole = r ? `<div class="sal-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>` : '<div class="sal-hole" style="left:50%;top:40%;width:0;height:0"></div>';
+      tourOv.innerHTML = hole + `<div class="sal-tcard" role="dialog" aria-modal="true">${html}<div class="sal-tbtns">${buttons.map((b, i) => `<button type="button" class="${b.main ? 'sal-big' : 'sal-ghost'}" data-t="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+      document.body.appendChild(tourOv);
+      const card = tourOv.querySelector('.sal-tcard'), cr = card.getBoundingClientRect(), vh = innerHeight, vw = innerWidth;
+      if (r) {
+        let top = r.bottom + 18; if (top + cr.height > vh - 12) top = Math.max(12, r.top - cr.height - 18);
+        card.style.top = top + 'px'; card.style.left = Math.min(Math.max(12, r.left + r.width / 2 - cr.width / 2), vw - cr.width - 12) + 'px';
+      } else { card.style.top = Math.max(12, vh / 2 - cr.height / 2) + 'px'; card.style.left = Math.max(12, vw / 2 - cr.width / 2) + 'px'; }
+      tourOv.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tourOv.remove(); tourOv = null; done(Number(b.dataset.t)); } });
+    });
+  }
+  const visible = (sel) => [...document.querySelectorAll(sel)].find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden'; });
+  async function tourPanel() {
+    open(); await new Promise((r) => setTimeout(r, 350));
+    const steps = [
+      [visible('.sal-list'), '<h3>Elige una salida</h3><p>Aquí están todas las salidas de la tabla de transporte. El color dice cómo va cada una: <b>sin cambios</b>, <b>cambia</b>, <b>pendiente</b> o <b>se cancela</b>.</p>'],
+      [visible('.sal-was'), '<h3>Cómo estaba</h3><p>Lo que decía la tabla enviada: fecha, lugar, responsable, tipos de video y hora.</p>'],
+      [visible('.sal-form .sal-f[data-key="que_cambia"]'), '<h3>Cómo queda</h3><p>Toca las opciones para responder. Puedes marcar varias donde aplique, o escribir en la casilla si ninguna sirve.</p>'],
+      [visible('[data-a="save"]'), '<h3>Guardar y enviar</h3><p>Se guarda en la pestaña <b>Salidas</b> del Sheet y se abre <b>WhatsApp</b> con el mensaje listo. Solo tocas Enviar.</p>'],
+      [visible('[data-a="wizard"]'), '<h3>Ajuste general</h3><p>Repasa todas las salidas <b>pregunta por pregunta</b>. Las que no cambian se saltan solas y al final se envía un solo mensaje con todo.</p>'],
+      [visible('[data-a="nueva"]'), '<h3>Salida nueva</h3><p>Para agregar una salida o locación que no estaba en la tabla.</p>']
+    ];
+    for (let i = 0; i < steps.length; i++) {
+      const [el, html] = steps[i]; if (!el) continue;
+      el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 250));
+      const last = i === steps.length - 1;
+      const b = await spot(el, html + `<p class="sal-tstep">${i + 1} de ${steps.length}</p>`, [{ label: 'Salir' }, { label: last ? 'Listo' : 'Siguiente', main: true }]);
+      if (b === 0) break;
+    }
+    const top = panel && panel.querySelector('.sal-head'); top && top.scrollIntoView();
+  }
+  async function announce() {
+    const n = ls.get(TOURK, 0); if (n >= MAXT) return;
+    // espera a que no haya otra ventana encima (bienvenida, ¿eres Leandro?, pantalla completa)
+    for (let i = 0; i < 60 && (document.querySelector('.rv-tour, .rv-fs.is-on, .sal-panel') || !visible('[data-sal="open"]')); i++) await new Promise((r) => setTimeout(r, 1000));
+    const btn = visible('[data-sal="open"]'); if (!btn || document.querySelector('.rv-tour, .sal-panel')) return;
+    ls.set(TOURK, n + 1);
+    const b = await spot(btn, '<span class="sal-new">Nuevo</span><h3>Salidas y locaciones</h3><p>Desde este botón ajustas las salidas de grabación cuando algo cambia: fecha, hora, lugar, responsable o tipo de video. Los cambios quedan en el Sheet y se envían por WhatsApp.</p>' + (n + 1 < MAXT ? `<p class="sal-tstep">Este aviso se muestra ${MAXT - n - 1 === 1 ? 'una vez más' : (MAXT - n - 1) + ' veces más'}.</p>` : ''),
+      [{ label: 'No volver a mostrar' }, { label: 'Ahora no' }, { label: 'Ver cómo funciona', main: true }]);
+    if (b === 0) ls.set(TOURK, MAXT);
+    if (b === 2) tourPanel();
+  }
+  window.addEventListener('resize', () => { if (tourOv) { tourOv.remove(); tourOv = null; } });
+
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-sal="open"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && !panel.querySelector('.sal-wiz')) history.back(); });
-  window.RVSalidas = { open, load, get salidas() { return salidas; }, mensaje };
+  window.RVSalidas = { open, load, tour: tourPanel, get salidas() { return salidas; }, mensaje };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -438,9 +490,19 @@
   .sal-wnav .sal-big{flex:1}
   .sal-pre{white-space:pre-wrap;background:#17181d;border:1px solid #2b2d33;border-radius:12px;padding:14px;font:14px/1.5 system-ui,sans-serif}
   .sal-empty{color:#8d8f88}
+  .sal-tour{position:fixed;inset:0;z-index:9600}
+  .sal-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(5,6,8,.78);outline:2px solid #d4ff3a;transition:all .25s;pointer-events:none}
+  .sal-tcard{position:fixed;width:min(340px,calc(100vw - 24px));background:#f2f2ee;color:#111;border-radius:16px;padding:16px 16px 14px;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .sal-tcard h3{margin:0 0 6px;font-size:18px}.sal-tcard p{margin:0 0 8px}
+  .sal-tstep{color:#666;font-size:13px}
+  .sal-new{display:inline-block;background:#d4ff3a;color:#111;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;margin-bottom:6px}
+  .sal-tbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+  .sal-tcard .sal-ghost{color:#111;border-color:#ccc;padding:10px 12px}
+  .sal-tcard .sal-big{padding:10px 14px}
   .sal-toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;z-index:9500;background:#f2f2ee;color:#111;padding:10px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;transition:.25s;max-width:90vw;text-align:center}
   .sal-toast.in{opacity:1;transform:translate(-50%,0)}
   `;
   document.head.appendChild(css);
   load(); flush();
+  setTimeout(announce, 1500);
 })();
