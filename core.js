@@ -116,7 +116,20 @@
       } catch (e) { console.warn('[livianos]', e); }
     }
     const lightBy = Object.fromEntries(lights.map((f) => [baseName(f.name), f]));
-    return applyQuality(sortVideos(files.map((f) => {
+    const origNames = new Set(files.map((f) => baseName(f.name)));
+    const soloLiviano = lights.filter((l) => !origNames.has(baseName(l.name))).map((l) => {
+      const n = parseName(l.name.replace(/[_\s-]*(LIVIANO|PROXY|REV)(\.[^.]+)$/i, '$2'));
+      const dur = l.videoMediaMetadata && l.videoMediaMetadata.durationMillis;
+      return {
+        id: l.id, nombre: n.nombre, codigo: n.codigo, programa: n.programa, programaNombre: progName(n.programa),
+        semana: n.semana, num: n.num, grupo: n.grupo, archivo: l.name,
+        url: driveMedia(l.id), original: '', liviano: true, lightId: l.id, lightUrl: driveMedia(l.id), lightSize: Number(l.size) || 0, origSize: 0,
+        miniatura: driveThumb(l.id),
+        descripcion: n.programa ? `${progName(n.programa)} · Semana ${n.semana}${n.num != null ? ' · Nº ' + n.num : ''}` : '',
+        duracion: dur ? dur / 1000 : null, modificado: l.modifiedTime, size: Number(l.size) || 0, estado: 'pendiente'
+      };
+    });
+    return applyQuality(sortVideos(soloLiviano.concat(files.map((f) => {
       const n = parseName(f.name);
       const lt = lightBy[baseName(f.name)];
       const mb = f.size ? Math.round(f.size / 1048576) + ' MB' : '';
@@ -131,7 +144,7 @@
         duracion: dur ? dur / 1000 : null,
         modificado: f.modifiedTime, size: Number(lt ? lt.size : f.size) || 0, estado: 'pendiente'
       };
-    })));
+    }))));
   }
 
   // Desplaza solo el contenedor (no la página) para mostrar un elemento
@@ -163,7 +176,7 @@
     return true;
   }
   function qualityPref() { return ls.get('rv.quality', 'auto'); }
-  function qualityMode() { const p = qualityPref(); return p === 'auto' ? (isDesktop() ? 'original' : 'liviano') : p; }
+  function qualityMode() { const p = qualityPref(); return p === 'auto' ? 'liviano' : p; }
   function applyQuality(list) {
     const orig = qualityMode() === 'original';
     (list || []).forEach((v) => {
@@ -800,7 +813,7 @@
     }
     function toggleQuality() {
       const next = qualityMode() === 'original' ? 'liviano' : 'original';
-      ls.set('rv.quality', next === (isDesktop() ? 'original' : 'liviano') ? 'auto' : next);
+      ls.set('rv.quality', next === 'liviano' ? 'auto' : next);
       const t = video.currentTime, playing = !video.paused, cur = api.current;
       jobs.forEach((j) => j.ctrl.abort()); jobs.clear();
       full.forEach((u) => URL.revokeObjectURL(u)); full.clear();
