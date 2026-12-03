@@ -1388,10 +1388,16 @@
         card.style.left = clamp(x, 12, vw - cw - 12) + 'px';
         card.style.top = clamp(y, 12, vh - ch - 12) + 'px';
       };
+      const visibleEl = (sel) => [...document.querySelectorAll(sel)].find((el) => { const q = el.getBoundingClientRect(); const cs = getComputedStyle(el); return q.width > 0 && q.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }) || null;
+      let dir = 1;
       const show = (k) => {
+        if (k > i) dir = 1; else if (k < i) dir = -1;
         i = k; const s = steps[i];
-        target = s.sel ? $(s.sel) : null;
-        if (target) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        target = s.sel ? visibleEl(s.sel) : null;
+        // si lo que se explica no está en pantalla (p. ej. oculto en el celular), se salta ese paso
+        if (s.sel && !target) { const n = i + dir; if (n >= 0 && n < steps.length) return show(n); if (n >= steps.length) return end(); }
+        if (target) target.scrollIntoView({ block: 'center', inline: 'nearest' });
+        [350, 800].forEach((ms) => setTimeout(() => tourOv && place(), ms));
         const last = i === steps.length - 1;
         card.innerHTML = `<div class="rv-tour-top"><span class="rv-tour-step">${i + 1} de ${steps.length}</span><button type="button" data-t="skip">Saltar recorrido</button></div>
           <h3>${s.title}</h3><p>${s.text}</p>${s.intro ? designList() : ''}
@@ -1399,9 +1405,11 @@
           ${i > 0 ? '<button type="button" data-t="prev">Atrás</button>' : ''}<button type="button" class="rv-tour-next" data-t="next">${last ? 'Empezar a revisar' : 'Siguiente'}</button></div>`;
         requestAnimationFrame(() => { place(); card.querySelector('[data-t=next]').focus({ preventScroll: true }); });
       };
+      const onScr = () => requestAnimationFrame(() => tourOv && place());
+      document.addEventListener('scroll', onScr, true);
       const end = () => {
         ls.set('rv.tour.' + opts.design, true); ls.set('rv.tour.intro', true);
-        removeEventListener('resize', place); document.removeEventListener('keydown', onKey, true);
+        removeEventListener('resize', place); document.removeEventListener('keydown', onKey, true); document.removeEventListener('scroll', onScr, true);
         tourOv.remove(); tourOv = null;
       };
       const onKey = (e) => {

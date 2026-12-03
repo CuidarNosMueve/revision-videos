@@ -10,7 +10,7 @@
   const hoy = () => { const d = new Date(); return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
   const ayer = () => { const d = new Date(Date.now() - 864e5); return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
 
-  let salidas = ls.get(LSC, []), whatsapp = '', panel = null, sel = 0;
+  let salidas = ls.get(LSC, []), whatsapp = '', auto = ls.get('rv.salAuto', false), panel = null, sel = 0;
 
   /* ---------- datos ---------- */
   async function load() {
@@ -25,6 +25,7 @@
         ls.set(LSC, salidas);
       }
       whatsapp = String((j && j.whatsapp) || '').replace(/\D/g, '');
+      if (j && 'whatsappAuto' in j) { auto = !!j.whatsappAuto; ls.set('rv.salAuto', auto); }
     } catch (e) { /* sin conexión: se usa la copia guardada */ }
   }
   function enqueue(salida, mensaje) {
@@ -40,6 +41,8 @@
       try {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'salida', salida: x.salida, mensaje: x.mensaje }) });
         const j = await r.json(); if (!j.ok) throw new Error(j.error);
+        if (j.whatsapp && /falló/.test(j.whatsapp)) toast('Quedó en el Sheet, pero WhatsApp no lo recibió. Se puede reenviar desde la pestaña Ajustes de salidas');
+        else if (j.whatsapp === 'enviado automático') toast('✓ Enviado a tu WhatsApp');
       } catch (e) { rest.push(x); }
     }
     const now = ls.get(LSQ, []).filter((x) => !q.some((y) => y.salida.id === x.salida.id && y.salida.actualizadoLocal === x.salida.actualizadoLocal));
@@ -163,13 +166,14 @@
   }
   const differs = (a, b) => Object.keys(b).some((k) => k !== 'actualizado' && String(a[k] || '') !== String(b[k] || ''));
   function guardar(list) {
-    // abre WhatsApp en el mismo toque (si no, el navegador lo bloquea) y guarda en el Sheet en segundo plano
-    sendWhatsApp(list);
+    // con envío automático (CallMeBot desde el Sheet) no hace falta abrir WhatsApp;
+    // si no, se abre en el mismo toque (si no, el navegador lo bloquea) y se guarda en segundo plano
+    if (!auto) sendWhatsApp(list);
     const msg = mensaje(list);
     list.forEach((s) => { s.actualizadoLocal = Date.now(); const i = salidas.findIndex((x) => x.id === s.id); if (i >= 0) salidas[i] = s; else salidas.push(s); enqueue(s, list.length > 1 ? resumen(s) : msg); });
     flush();
     ls.set(LSC, salidas);
-    toast(list.length > 1 ? `${list.length} salidas guardadas en el Sheet` : 'Salida guardada en el Sheet');
+    toast((list.length > 1 ? `${list.length} salidas guardadas` : 'Salida guardada') + (auto ? ' · enviando a tu WhatsApp…' : ' en el Sheet'));
   }
 
   /* ---------- panel ---------- */
@@ -430,7 +434,7 @@
       [visible('.sal-was'), '<h3>Cómo estaba</h3><p>Lo que decía la tabla enviada: fecha, lugar, responsable, tipos de video y hora.</p>'],
       [visible('.sal-form .sal-f[data-key="que_cambia"]'), '<h3>Qué cambia</h3><p>Toca las opciones para responder. Puedes marcar varias, o escribir el detalle en la casilla.</p>'],
       [visible('.sal-queda'), '<h3>Cómo queda</h3><p>Para cada dato eliges <b>Igual</b>, <b>No aplica</b> o <b>Todavía no se sabe</b>, o escribes el dato nuevo.</p>'],
-      [visible('[data-a="save"]'), '<h3>Guardar y enviar</h3><p>Se guarda en la pestaña <b>Salidas</b> del Sheet y se abre <b>WhatsApp</b> con el mensaje listo. Solo tocas Enviar.</p>'],
+      [visible('[data-a="save"]'), '<h3>Guardar y enviar</h3><p>Se guarda en la pestaña <b>Salidas</b> del Sheet y el resumen te llega por <b>WhatsApp</b>.</p>'],
       [visible('[data-a="wizard"]'), '<h3>Ajuste general</h3><p>Repasa todas las salidas <b>pregunta por pregunta</b>. Las que no cambian se saltan solas y al final se envía un solo mensaje con todo.</p>'],
       [visible('[data-a="nueva"]'), '<h3>Salida nueva</h3><p>Para agregar una salida o locación que no estaba en la tabla.</p>']
     ];
