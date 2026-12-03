@@ -528,7 +528,7 @@
     }
     addEventListener('popstate', () => { if (fsOn) exitFs(true); });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsOn) exitFs(); });
-    video.addEventListener('play', () => enterFs());
+    video.addEventListener('play', () => { if (!isDesktop()) enterFs(); }); // en computador no se abre pantalla completa sola (se puede con F)
     // tocar = mostrar/ocultar controles · deslizar ⟷ = recorrer · deslizar ↕ = cambiar de video
     let fg = null;
     fs.addEventListener('pointerdown', (e) => {
