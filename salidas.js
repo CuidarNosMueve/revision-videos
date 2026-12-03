@@ -41,8 +41,6 @@
       try {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'salida', salida: x.salida, mensaje: x.mensaje }) });
         const j = await r.json(); if (!j.ok) throw new Error(j.error);
-        if (j.whatsapp && /falló/.test(j.whatsapp)) toast('Quedó en el Sheet, pero WhatsApp no lo recibió. Se puede reenviar desde la pestaña Ajustes de salidas');
-        else if (j.whatsapp === 'enviado automático') toast('✓ Enviado a tu WhatsApp');
       } catch (e) { rest.push(x); }
     }
     const now = ls.get(LSQ, []).filter((x) => !q.some((y) => y.salida.id === x.salida.id && y.salida.actualizadoLocal === x.salida.actualizadoLocal));
@@ -166,14 +164,12 @@
   }
   const differs = (a, b) => Object.keys(b).some((k) => k !== 'actualizado' && String(a[k] || '') !== String(b[k] || ''));
   function guardar(list) {
-    // con envío automático (CallMeBot desde el Sheet) no hace falta abrir WhatsApp;
-    // si no, se abre en el mismo toque (si no, el navegador lo bloquea) y se guarda en segundo plano
-    if (!auto) sendWhatsApp(list);
+    // los cambios se guardan directo en el Sheet (sin mensaje de WhatsApp)
     const msg = mensaje(list);
     list.forEach((s) => { s.actualizadoLocal = Date.now(); const i = salidas.findIndex((x) => x.id === s.id); if (i >= 0) salidas[i] = s; else salidas.push(s); enqueue(s, list.length > 1 ? resumen(s) : msg); });
     flush();
     ls.set(LSC, salidas);
-    toast((list.length > 1 ? `${list.length} salidas guardadas` : 'Salida guardada') + (auto ? ' · enviando a tu WhatsApp…' : ' en el Sheet'));
+    toast((list.length > 1 ? `${list.length} salidas guardadas` : 'Salida guardada') + ' en el Sheet');
   }
 
   /* ---------- panel ---------- */
@@ -226,7 +222,7 @@
           ${field('fecha_cambio', s.fecha_cambio, true)}
           ${field('observaciones', s.observaciones, true)}
         </div>
-        <div class="sal-foot"><button type="button" class="sal-big wa" data-a="save" disabled>Guardar y enviar a WhatsApp</button><span class="sal-note">Se guarda en la pestaña «Salidas» del Sheet</span></div>
+        <div class="sal-foot"><button type="button" class="sal-big wa" data-a="save" disabled>Guardar en el Sheet</button><span class="sal-note">Queda en la pestaña «Salidas» del Sheet</span></div>
       </div>` : ''}`;
     const form = panel.querySelector('.sal-form');
     if (form) {
@@ -335,7 +331,7 @@
         </div>
         <div class="sal-wnav">
           <button type="button" class="sal-ghost" data-w="back">← Revisar</button>
-          ${changed.length ? '<button type="button" class="sal-big wa" data-w="send">Guardar y enviar a WhatsApp</button>' : '<button type="button" class="sal-big" data-w="exit">Cerrar</button>'}
+          ${changed.length ? '<button type="button" class="sal-big wa" data-w="send">Guardar en el Sheet</button>' : '<button type="button" class="sal-big" data-w="exit">Cerrar</button>'}
         </div>`;
       wiz.onclick = (e) => {
         const a = e.target.closest('[data-w]'); if (!a) return;
@@ -364,7 +360,7 @@
       const k = list[i].key;
       wiz.innerHTML = `<div class="sal-wtop"><button type="button" class="sal-x" data-w="exit" aria-label="Cerrar">✕</button><div class="sal-prog"><i style="width:${Math.round(i / list.length * 100)}%"></i></div><span class="sal-count">${esc(title)} · ${i + 1} de ${list.length}</span></div>
         <div class="sal-wbody">${field(k, v[k])}</div>
-        <div class="sal-wnav"><button type="button" class="sal-ghost" data-w="back" ${i ? '' : 'disabled'}>← Atrás</button><button type="button" class="sal-big${i === list.length - 1 ? ' wa' : ''}" data-w="next">${i === list.length - 1 ? 'Guardar y enviar a WhatsApp' : 'Siguiente →'}</button></div>`;
+        <div class="sal-wnav"><button type="button" class="sal-ghost" data-w="back" ${i ? '' : 'disabled'}>← Atrás</button><button type="button" class="sal-big${i === list.length - 1 ? ' wa' : ''}" data-w="next">${i === list.length - 1 ? 'Guardar en el Sheet' : 'Siguiente →'}</button></div>`;
       bindField(wiz);
       const inp = wiz.querySelector('.sal-txt, .sal-other'); inp && inp.focus();
     }
@@ -434,8 +430,8 @@
       [visible('.sal-was'), '<h3>Cómo estaba</h3><p>Lo que decía la tabla enviada: fecha, lugar, responsable, tipos de video y hora.</p>'],
       [visible('.sal-form .sal-f[data-key="que_cambia"]'), '<h3>Qué cambia</h3><p>Toca las opciones para responder. Puedes marcar varias, o escribir el detalle en la casilla.</p>'],
       [visible('.sal-queda'), '<h3>Cómo queda</h3><p>Para cada dato eliges <b>Igual</b>, <b>No aplica</b> o <b>Todavía no se sabe</b>, o escribes el dato nuevo.</p>'],
-      [visible('[data-a="save"]'), '<h3>Guardar y enviar</h3><p>Se guarda en la pestaña <b>Salidas</b> del Sheet y el resumen te llega por <b>WhatsApp</b>.</p>'],
-      [visible('[data-a="wizard"]'), '<h3>Ajuste general</h3><p>Repasa todas las salidas <b>pregunta por pregunta</b>. Las que no cambian se saltan solas y al final se envía un solo mensaje con todo.</p>'],
+      [visible('[data-a="save"]'), '<h3>Guardar</h3><p>Los cambios quedan en la pestaña <b>Salidas</b> del Sheet, y el historial en <b>Ajustes de salidas</b>. También puedes editarlos directo en el Sheet.</p>'],
+      [visible('[data-a="wizard"]'), '<h3>Ajuste general</h3><p>Repasa todas las salidas <b>pregunta por pregunta</b>. Las que no cambian se saltan solas y al final se guardan todas juntas en el Sheet.</p>'],
       [visible('[data-a="nueva"]'), '<h3>Salida nueva</h3><p>Para agregar una salida o locación que no estaba en la tabla.</p>']
     ];
     for (let i = 0; i < steps.length; i++) {
@@ -453,7 +449,7 @@
     for (let i = 0; i < 60 && (document.querySelector('.rv-tour, .rv-fs.is-on, .sal-panel') || !visible('[data-sal="open"]')); i++) await new Promise((r) => setTimeout(r, 1000));
     const btn = visible('[data-sal="open"]'); if (!btn || document.querySelector('.rv-tour, .sal-panel')) return;
     ls.set(TOURK, n + 1);
-    const b = await spot(btn, '<span class="sal-new">Nuevo</span><h3>Salidas y locaciones</h3><p>Desde este botón ajustas las salidas de grabación cuando algo cambia: fecha, hora, lugar, responsable o tipo de video. Los cambios quedan en el Sheet y se envían por WhatsApp.</p>' + (n + 1 < MAXT ? `<p class="sal-tstep">Este aviso se muestra ${MAXT - n - 1 === 1 ? 'una vez más' : (MAXT - n - 1) + ' veces más'}.</p>` : ''),
+    const b = await spot(btn, '<span class="sal-new">Nuevo</span><h3>Salidas y locaciones</h3><p>Desde este botón ajustas las salidas de grabación cuando algo cambia: fecha, hora, lugar, responsable o tipo de video. Los cambios quedan guardados en el Sheet.</p>' + (n + 1 < MAXT ? `<p class="sal-tstep">Este aviso se muestra ${MAXT - n - 1 === 1 ? 'una vez más' : (MAXT - n - 1) + ' veces más'}.</p>` : ''),
       [{ label: 'No volver a mostrar' }, { label: 'Ahora no' }, { label: 'Ver cómo funciona', main: true }]);
     if (b === 0) ls.set(TOURK, MAXT);
     if (b === 2) tourPanel();
