@@ -216,8 +216,8 @@
         <div class="sal-form">
           ${field('estado', s.estado || 'Sin cambios', true)}
           ${field('que_cambia', s.que_cambia === 'Nada' ? '' : s.que_cambia, true)}
-          <p class="sal-sub">Cómo queda</p>
-          ${['fecha_jornada_nueva', 'lugar_nuevo', 'responsable_nuevo', 'tipos_video_nuevos', 'horario_nuevo'].map((k) => field(k, s[k], true)).join('')}
+          <div class="sal-queda"><p class="sal-sub">Cómo queda</p>${field('fecha_jornada_nueva', s.fecha_jornada_nueva, true)}</div>
+          ${['lugar_nuevo', 'responsable_nuevo', 'tipos_video_nuevos', 'horario_nuevo'].map((k) => field(k, s[k], true)).join('')}
           ${field('quien_aviso', s.quien_aviso, true)}
           ${field('fecha_cambio', s.fecha_cambio, true)}
           ${field('observaciones', s.observaciones, true)}
@@ -387,6 +387,8 @@
   function spot(target, html, buttons) {
     return new Promise((done) => {
       if (tourOv) tourOv.remove();
+      document.querySelectorAll('.sal-lit').forEach((x) => x.classList.remove('sal-lit'));
+      if (target) target.classList.add('sal-lit');
       tourOv = document.createElement('div'); tourOv.className = 'sal-tour';
       const r = target ? target.getBoundingClientRect() : null, pad = 8;
       const hole = r ? `<div class="sal-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>` : '<div class="sal-hole" style="left:50%;top:40%;width:0;height:0"></div>';
@@ -397,23 +399,44 @@
         let top = r.bottom + 18; if (top + cr.height > vh - 12) top = Math.max(12, r.top - cr.height - 18);
         card.style.top = top + 'px'; card.style.left = Math.min(Math.max(12, r.left + r.width / 2 - cr.width / 2), vw - cr.width - 12) + 'px';
       } else { card.style.top = Math.max(12, vh / 2 - cr.height / 2) + 'px'; card.style.left = Math.max(12, vw / 2 - cr.width / 2) + 'px'; }
-      tourOv.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tourOv.remove(); tourOv = null; done(Number(b.dataset.t)); } });
+      const place = () => {
+        if (!tourOv || !target) return;
+        const q = target.getBoundingClientRect(), h = tourOv.querySelector('.sal-hole'), c = tourOv.querySelector('.sal-tcard'), ch = c.getBoundingClientRect().height;
+        Object.assign(h.style, { left: q.left - pad + 'px', top: q.top - pad + 'px', width: q.width + pad * 2 + 'px', height: q.height + pad * 2 + 'px' });
+        const VH = (window.visualViewport && visualViewport.height) || innerHeight;
+        let t = q.bottom + 18; if (t + ch > VH - 12) t = Math.max(12, q.top - ch - 18);
+        if (t + ch > VH - 12) t = Math.max(12, VH - ch - 12);
+        c.style.top = t + 'px'; c.style.left = Math.min(Math.max(12, q.left + q.width / 2 - c.getBoundingClientRect().width / 2), innerWidth - c.getBoundingClientRect().width - 12) + 'px';
+      };
+      const onScroll = () => requestAnimationFrame(place);
+      document.addEventListener('scroll', onScroll, true);
+      [120, 400, 800].forEach((ms) => setTimeout(place, ms));
+      tourOv.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { document.removeEventListener('scroll', onScroll, true); target && target.classList.remove('sal-lit'); tourOv.remove(); tourOv = null; done(Number(b.dataset.t)); } });
     });
   }
   const visible = (sel) => [...document.querySelectorAll(sel)].find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden'; });
+  // desplaza el panel (no la página) para dejar el elemento a la vista, dejando espacio para la tarjeta
+  function bringIntoView(el) {
+    const box = el.closest('.sal-panel'); if (!box) return;
+    const r = el.getBoundingClientRect(), pr = box.getBoundingClientRect();
+    const room = box.clientHeight - 260; // espacio libre para la tarjeta del recorrido
+    const want = r.height > room ? 70 : Math.max(70, (room - r.height) / 2);
+    box.scrollTop += (r.top - pr.top) - want;
+  }
   async function tourPanel() {
     open(); await new Promise((r) => setTimeout(r, 350));
     const steps = [
       [visible('.sal-list'), '<h3>Elige una salida</h3><p>Aquí están todas las salidas de la tabla de transporte. El color dice cómo va cada una: <b>sin cambios</b>, <b>cambia</b>, <b>pendiente</b> o <b>se cancela</b>.</p>'],
       [visible('.sal-was'), '<h3>Cómo estaba</h3><p>Lo que decía la tabla enviada: fecha, lugar, responsable, tipos de video y hora.</p>'],
-      [visible('.sal-form .sal-f[data-key="que_cambia"]'), '<h3>Cómo queda</h3><p>Toca las opciones para responder. Puedes marcar varias donde aplique, o escribir en la casilla si ninguna sirve.</p>'],
+      [visible('.sal-form .sal-f[data-key="que_cambia"]'), '<h3>Qué cambia</h3><p>Toca las opciones para responder. Puedes marcar varias, o escribir el detalle en la casilla.</p>'],
+      [visible('.sal-queda'), '<h3>Cómo queda</h3><p>Para cada dato eliges <b>Igual</b>, <b>No aplica</b> o <b>Todavía no se sabe</b>, o escribes el dato nuevo.</p>'],
       [visible('[data-a="save"]'), '<h3>Guardar y enviar</h3><p>Se guarda en la pestaña <b>Salidas</b> del Sheet y se abre <b>WhatsApp</b> con el mensaje listo. Solo tocas Enviar.</p>'],
       [visible('[data-a="wizard"]'), '<h3>Ajuste general</h3><p>Repasa todas las salidas <b>pregunta por pregunta</b>. Las que no cambian se saltan solas y al final se envía un solo mensaje con todo.</p>'],
       [visible('[data-a="nueva"]'), '<h3>Salida nueva</h3><p>Para agregar una salida o locación que no estaba en la tabla.</p>']
     ];
     for (let i = 0; i < steps.length; i++) {
       const [el, html] = steps[i]; if (!el) continue;
-      el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 250));
+      bringIntoView(el); await new Promise((r) => setTimeout(r, 300));
       const last = i === steps.length - 1;
       const b = await spot(el, html + `<p class="sal-tstep">${i + 1} de ${steps.length}</p>`, [{ label: 'Salir' }, { label: last ? 'Listo' : 'Siguiente', main: true }]);
       if (b === 0) break;
@@ -439,7 +462,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .sal-panel{position:fixed;inset:0;z-index:9000;background:#0f1013;color:#f2f2ee;overflow:auto;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  .sal-panel{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:9000;background:#0f1013;color:#f2f2ee;overflow:auto;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
   body.sal-open{overflow:hidden}
   .sal-panel *{box-sizing:border-box}
   .sal-head{display:flex;gap:14px;align-items:flex-start;max-width:980px;margin:0 auto}
@@ -462,9 +485,10 @@
   .sal-b.b-cambia{background:#3a3216;color:#ffd166}.sal-b.b-cancela{background:#3d1d1d;color:#ff8a80}.sal-b.b-pend{background:#252a3d;color:#9fb4ff}.sal-b.b-nueva{background:#1d2f3d;color:#7fd3ff}
   .sal-card{max-width:980px;margin:0 auto;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
   @media (max-width:760px){.sal-card{grid-template-columns:1fr}}
-  .sal-was{background:#17181d;border:1px solid #2b2d33;border-radius:14px;padding:14px;font-size:14px}
+  .sal-was{background:#f2f2ee;color:#16171b;border:1px solid #f2f2ee;border-radius:14px;padding:14px;font-size:14px}
+  .sal-was b{color:#16171b}
   .sal-was dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
-  .sal-was dt{color:#8d8f88}.sal-was dd{margin:0}
+  .sal-was dt{color:#5d5f58}.sal-was dd{margin:0;color:#16171b;font-weight:600}
   .sal-form{background:#17181d;border:1px solid #2b2d33;border-radius:14px;padding:14px;display:grid;gap:14px}
   .sal-sub{margin:4px 0 -4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#d4ff3a;font-weight:700}
   .sal-lbl{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
@@ -478,7 +502,7 @@
   .sal-chips{display:flex;gap:6px;margin-top:6px}.sal-chip{border:0;background:#262830;color:#cfd0ca;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
   .sal-foot{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .sal-note{color:#8d8f88;font-size:13px}
-  .sal-wiz{position:fixed;inset:0;z-index:9001;background:#0f1013;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+  .sal-wiz{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:9001;background:#0f1013;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
   .sal-wtop{display:flex;align-items:center;gap:12px;max-width:640px;width:100%;margin:0 auto}
   .sal-prog{flex:1;height:6px;border-radius:9px;background:#24262c;overflow:hidden}.sal-prog i{display:block;height:100%;background:#d4ff3a;transition:width .25s}
   .sal-count{font-size:13px;color:#a7a8a2;white-space:nowrap}
@@ -491,6 +515,8 @@
   .sal-pre{white-space:pre-wrap;background:#17181d;border:1px solid #2b2d33;border-radius:12px;padding:14px;font:14px/1.5 system-ui,sans-serif}
   .sal-empty{color:#8d8f88}
   .sal-tour{position:fixed;inset:0;z-index:9600}
+  .sal-lit,.sal-lit:disabled{opacity:1!important;filter:none!important}
+  .sal-queda{display:grid;gap:14px}
   .sal-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(5,6,8,.78);outline:2px solid #d4ff3a;transition:all .25s;pointer-events:none}
   .sal-tcard{position:fixed;width:min(340px,calc(100vw - 24px));background:#f2f2ee;color:#111;border-radius:16px;padding:16px 16px 14px;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.4)}
   .sal-tcard h3{margin:0 0 6px;font-size:18px}.sal-tcard p{margin:0 0 8px}
