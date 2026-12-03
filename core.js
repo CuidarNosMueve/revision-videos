@@ -912,7 +912,7 @@
         ov.innerHTML = `<div class="rv-tour-hole" style="left:50%;top:50%;width:0;height:0;outline-width:0"></div>
           <div class="rv-tour-card" role="dialog" aria-modal="true" aria-label="Bienvenida">
             <h3>Bienvenido a Revisión de videos</h3>
-            <p>Estás viendo el diseño <b>${d.n} · ${d.name}</b>. La app tiene <b>3 diseños</b> y puedes cambiarlo cuando quieras con los botones <b>1 · 2 · 3</b> de arriba o en <b>Menú → Cambiar diseño</b>. Tus comentarios y avisos se mantienen en los tres.</p>
+            <p>Estás viendo el diseño <b>${d.n} · ${d.name}</b>. La app tiene <b>3 diseños</b> y puedes cambiarlo cuando quieras con los botones <b>1 · 2 · 3</b> de arriba o en <b>Menú → Cambiar diseño</b>. Tus comentarios y avisos se mantienen en los tres. Para ver cómo funciona, toca <b>Tutorial</b> arriba.</p>
             ${designList()}
             <button type="button" class="rv-big" data-close>Cerrar</button></div>`;
         document.body.appendChild(ov);
@@ -1229,7 +1229,7 @@
       if (notifyOn()) registerPush(false);
       els('author').forEach((n) => { n.style.display = 'none'; });
       applyRole();
-      welcome().then(askWho).then(() => { applyRole(); setTimeout(() => runTour(false), 400); });
+      welcome().then(askWho).then(() => { applyRole(); }); // el tutorial ya no sale solo: se abre con el botón Tutorial
     })();
 
     /* ----- refresco: videos nuevos en Drive y comentarios de otros revisores ----- */

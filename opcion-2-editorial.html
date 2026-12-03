@@ -246,6 +246,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <span class="sync" data-rv="sync">Conectando…</span>
     <button class="linkbtn bell" data-rv="notify" aria-label="Notificaciones"><span class="lbl">Activar avisos</span></button>
     <div class="switcher" data-rv="switcher"></div>
+    <button class="linkbtn" data-rv="tour" title="Ver cómo funciona la app">Tutorial</button>
     <button class="linkbtn" data-rv="help-btn" aria-label="Menú">Menú</button>
   </header>
 
@@ -348,8 +349,8 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </div>
 </div>
 
-<script src="config.js?v=19"></script>
-<script src="core.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="core.js?v=20"></script>
 <script>
 document.getElementById('fecha').textContent = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 ReviewKit.mount({
